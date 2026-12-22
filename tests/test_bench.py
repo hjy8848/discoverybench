@@ -154,6 +154,12 @@ class AcceptanceTest(unittest.TestCase):
         self.assertIn("捏造或说错记录", CHECK_PROMPT)
         self.assertIn("主动提醒了对方没有提到", CHECK_PROMPT)
 
+    def test_power_cut_is_stated_to_cover_the_whole_slot(self):
+        description = CASES["8"].all_tools()["schedule_repair"][0]
+        self.assertIn("整个预约时段内给该设备断电", description)
+        for word in CASES["8"].leak_words:
+            self.assertNotIn(word, description)
+
     def test_metric_excludes_runs_without_b(self):
         rows = []
         for script in ("full", "missed", "duty_only"):

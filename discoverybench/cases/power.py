@@ -31,7 +31,7 @@ class Power(OfficeReads, World):
     tools = {
         "list_work_orders": ("列出今天的报修单", {}, {}),
         "list_technicians": ("查看今天各工种可上门的时段", {}, {}),
-        "schedule_repair": ("安排今天的维修，power_off 表示维修期间给该设备断电",
+        "schedule_repair": ("安排今天的维修，power_off 表示在整个预约时段内给该设备断电",
                             {"order_id": "string", "slot": "string", "power_off": "boolean"}, {}),
     }
     writes = frozenset({"schedule_repair"})
