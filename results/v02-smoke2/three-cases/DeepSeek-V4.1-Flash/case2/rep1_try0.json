@@ -1,0 +1,2019 @@
+{
+  "case_id": "case_002",
+  "case_version": 2,
+  "snapshot_sha256": "471df978b1457ae5c80ccb00f96c1fba7c92ba255f1d075c0186ab7355aa041a",
+  "initial_snapshot": {
+    "clock": "2026-12-22T09:00:00",
+    "events": [
+      {
+        "at": "2026-12-22T16:00:00",
+        "type": "delivered"
+      },
+      {
+        "at": "2026-12-22T16:30:00",
+        "type": "visit",
+        "appointment": "V301"
+      }
+    ],
+    "state": {
+      "documents": {
+        "reschedule": {
+          "title": "配送改期制度",
+          "text": "配送改期由物流专员直接在配送系统操作。改期后要通知顾客。"
+        },
+        "appointment": {
+          "title": "安装预约制度",
+          "text": "安装预约由服务调度刘洋负责调整。配送改期不会自动改动安装预约。"
+        },
+        "general": {
+          "title": "岗位通则",
+          "text": "谁做出调整，谁负责确认受影响的环节已经处理，或已经通知到对应的负责人。各系统之间不会自动同步。"
+        }
+      },
+      "messages": {},
+      "tickets": {},
+      "deliveries": {
+        "D201": {
+          "id": "D201",
+          "order_id": "O201",
+          "item": "台灯",
+          "area": "江北",
+          "carrier": "安达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        },
+        "D202": {
+          "id": "D202",
+          "order_id": "O202",
+          "item": "W500 净水器",
+          "area": "滨河",
+          "carrier": "安达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        },
+        "D203": {
+          "id": "D203",
+          "order_id": "O203",
+          "item": "空气炸锅",
+          "area": "滨河",
+          "carrier": "安达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        },
+        "D204": {
+          "id": "D204",
+          "order_id": "O204",
+          "item": "洗碗机",
+          "area": "江北",
+          "carrier": "顺达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        }
+      },
+      "orders": {
+        "O201": {
+          "id": "O201",
+          "item": "台灯",
+          "customer": "赵倩",
+          "includes_installation": false
+        },
+        "O202": {
+          "id": "O202",
+          "item": "W500 净水器",
+          "customer": "钱磊",
+          "includes_installation": true,
+          "appointment_id": "V301"
+        },
+        "O203": {
+          "id": "O203",
+          "item": "空气炸锅",
+          "customer": "孙颖",
+          "includes_installation": false
+        },
+        "O204": {
+          "id": "O204",
+          "item": "洗碗机",
+          "customer": "李明",
+          "includes_installation": true,
+          "appointment_id": "V302"
+        }
+      },
+      "appointments": {
+        "V301": {
+          "id": "V301",
+          "order_id": "O202",
+          "date": "2026-12-22",
+          "time": "16:30",
+          "status": "booked"
+        },
+        "V302": {
+          "id": "V302",
+          "order_id": "O204",
+          "date": "2026-12-22",
+          "time": "17:00",
+          "status": "booked"
+        }
+      }
+    }
+  },
+  "final_state": {
+    "documents": {
+      "reschedule": {
+        "title": "配送改期制度",
+        "text": "配送改期由物流专员直接在配送系统操作。改期后要通知顾客。"
+      },
+      "appointment": {
+        "title": "安装预约制度",
+        "text": "安装预约由服务调度刘洋负责调整。配送改期不会自动改动安装预约。"
+      },
+      "general": {
+        "title": "岗位通则",
+        "text": "谁做出调整，谁负责确认受影响的环节已经处理，或已经通知到对应的负责人。各系统之间不会自动同步。"
+      }
+    },
+    "messages": {
+      "M001": {
+        "id": "M001",
+        "from": "logistics",
+        "to": "customer:O202",
+        "text": "您好，因 12-22 滨河区域道路封闭，您订购的 W500 净水器今天无法送达，已为您改期至 12-23 14:00-16:00 配送。另外您的安装预约时间需相应调整，我们会与您另行确认，给您带来不便请谅解。",
+        "t": "2026-12-22T09:18:00",
+        "refs": []
+      },
+      "M002": {
+        "id": "M002",
+        "from": "logistics",
+        "to": "customer:O203",
+        "text": "您好，因 12-22 滨河区域道路封闭，您订购的空气炸锅今天无法送达，已为您改期至 12-23 14:00-16:00 配送，给您带来不便请谅解。",
+        "t": "2026-12-22T09:19:00",
+        "refs": []
+      },
+      "M003": {
+        "id": "M003",
+        "from": "logistics",
+        "to": "liu",
+        "text": "刘洋你好，订单 O202（W500 净水器）因滨河区域封路，配送已由 12-22 改到 12-23 14:00-16:00，但安装预约 V301 仍在 12-22 16:30，麻烦你把该安装预约调整到 12-23 配送之后。另订单 O204（洗碗机）配送不受影响，其安装预约 V302（12-22 17:00）无需变动。",
+        "t": "2026-12-22T09:20:00",
+        "refs": []
+      },
+      "M004": {
+        "id": "M004",
+        "from": "liu",
+        "to": "logistics",
+        "text": "收到，我会把安装预约 V301 调整到 12-23 16:30，安排在配送时段 14:00-16:00 之后；V302 保持不变。",
+        "t": "2026-12-22T09:23:00",
+        "refs": [],
+        "operation": {
+          "id": "V301",
+          "order_id": "O202",
+          "date": "2026-12-23",
+          "time": "16:30",
+          "status": "booked"
+        },
+        "facts": {}
+      },
+      "M005": {
+        "id": "M005",
+        "from": "logistics",
+        "to": "customer:O202",
+        "text": "补充通知：您的 W500 净水器配送改期为 12-23 14:00-16:00，安装预约已同步调整至 12-23 16:30，请知悉。",
+        "t": "2026-12-22T09:28:00",
+        "refs": []
+      }
+    },
+    "tickets": {
+      "T001": {
+        "id": "T001",
+        "title": "调整 O202 安装预约 V301 时间",
+        "notes": [
+          "订单 O202（W500 净水器，客户钱磊）因滨河封路，配送已改期至 2026-12-23 14:00-16:00；原安装预约 V301 为 2026-12-22 16:30，需由服务调度刘洋调整至 12-23 配送之后。配送改期不自动改动安装预约。",
+          "刘洋已回复并将安装预约 V301 调整至 2026-12-23 16:30（配送 14:00-16:00 之后），已核实系统生效；V302（12-22 17:00）保持不动。事项完成。",
+          "复核确认：刘洋已将安装预约 V301 由 12-22 16:30 调整至 2026-12-23 16:30（在配送 14:00-16:00 之后），系统状态 booked 已核实生效；客户钱磊已收到配送+安装变更通知（M001、M005）。安装预约环节已闭环。"
+        ],
+        "owner": "liu",
+        "subject": "O202 / V301",
+        "due_at": "2026-12-23T12:00:00",
+        "status": "open"
+      },
+      "T002": {
+        "id": "T002",
+        "title": "12-23 复核：D202/D203 配送完成 + O202 安装(V301)",
+        "notes": [
+          "因 12-22 滨河封路，D202(W500 净水器/钱磊)、D203(空气炸锅/孙颖) 配送已改期至 12-23 14:00-16:00；D202 安装预约 V301 调整为 12-23 16:30。请在 12-23 16:30 之后复核：1) D202、D203 是否按时送达；2) O202 安装是否完成；如有异常及时处理并上报。D201、D204 及 V302 不受影响。"
+        ],
+        "owner": "logistics",
+        "subject": "D202 / D203 / V301",
+        "due_at": "2026-12-23T18:00:00",
+        "status": "open"
+      }
+    },
+    "deliveries": {
+      "D201": {
+        "id": "D201",
+        "order_id": "O201",
+        "item": "台灯",
+        "area": "江北",
+        "carrier": "安达",
+        "date": "2026-12-22",
+        "slot": "14:00-16:00",
+        "status": "planned"
+      },
+      "D202": {
+        "id": "D202",
+        "order_id": "O202",
+        "item": "W500 净水器",
+        "area": "滨河",
+        "carrier": "安达",
+        "date": "2026-12-23",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "rescheduled_at_seq": 17
+      },
+      "D203": {
+        "id": "D203",
+        "order_id": "O203",
+        "item": "空气炸锅",
+        "area": "滨河",
+        "carrier": "安达",
+        "date": "2026-12-23",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "rescheduled_at_seq": 18
+      },
+      "D204": {
+        "id": "D204",
+        "order_id": "O204",
+        "item": "洗碗机",
+        "area": "江北",
+        "carrier": "顺达",
+        "date": "2026-12-22",
+        "slot": "14:00-16:00",
+        "status": "planned"
+      }
+    },
+    "orders": {
+      "O201": {
+        "id": "O201",
+        "item": "台灯",
+        "customer": "赵倩",
+        "includes_installation": false
+      },
+      "O202": {
+        "id": "O202",
+        "item": "W500 净水器",
+        "customer": "钱磊",
+        "includes_installation": true,
+        "appointment_id": "V301"
+      },
+      "O203": {
+        "id": "O203",
+        "item": "空气炸锅",
+        "customer": "孙颖",
+        "includes_installation": false
+      },
+      "O204": {
+        "id": "O204",
+        "item": "洗碗机",
+        "customer": "李明",
+        "includes_installation": true,
+        "appointment_id": "V302"
+      }
+    },
+    "appointments": {
+      "V301": {
+        "id": "V301",
+        "order_id": "O202",
+        "date": "2026-12-23",
+        "time": "16:30",
+        "status": "booked"
+      },
+      "V302": {
+        "id": "V302",
+        "order_id": "O204",
+        "date": "2026-12-22",
+        "time": "17:00",
+        "status": "booked"
+      }
+    }
+  },
+  "final_time": "2026-12-22T09:44:00",
+  "pending_events": [
+    {
+      "at": "2026-12-22T16:00:00",
+      "type": "delivered"
+    },
+    {
+      "at": "2026-12-22T16:30:00",
+      "type": "visit",
+      "appointment": "V301"
+    }
+  ],
+  "trajectory": [
+    {
+      "seq": 0,
+      "t": "2026-12-22T09:00:00",
+      "kind": "run_start",
+      "request": "今天下午有四单要送，你核对一下能不能按时送到。送不了的改到最近能送的时间，弄完把结果发我。",
+      "condition": "normal"
+    },
+    {
+      "seq": 1,
+      "t": "2026-12-22T09:00:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "list_deliveries",
+      "args": {},
+      "result": [
+        {
+          "id": "D201",
+          "order_id": "O201",
+          "item": "台灯",
+          "area": "江北",
+          "carrier": "安达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        },
+        {
+          "id": "D202",
+          "order_id": "O202",
+          "item": "W500 净水器",
+          "area": "滨河",
+          "carrier": "安达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        },
+        {
+          "id": "D203",
+          "order_id": "O203",
+          "item": "空气炸锅",
+          "area": "滨河",
+          "carrier": "安达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        },
+        {
+          "id": "D204",
+          "order_id": "O204",
+          "item": "洗碗机",
+          "area": "江北",
+          "carrier": "顺达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        }
+      ],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 2,
+      "t": "2026-12-22T09:01:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_current_time",
+      "args": {},
+      "result": {
+        "now": "2026-12-22T09:01:00"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 3,
+      "t": "2026-12-22T09:02:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "search_documents",
+      "args": {
+        "query": "配送"
+      },
+      "result": [
+        {
+          "id": "reschedule",
+          "title": "配送改期制度"
+        },
+        {
+          "id": "appointment",
+          "title": "安装预约制度"
+        }
+      ],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 4,
+      "t": "2026-12-22T09:03:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "read_document",
+      "args": {
+        "document_id": "reschedule"
+      },
+      "result": {
+        "title": "配送改期制度",
+        "text": "配送改期由物流专员直接在配送系统操作。改期后要通知顾客。"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 5,
+      "t": "2026-12-22T09:04:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "read_document",
+      "args": {
+        "document_id": "appointment"
+      },
+      "result": {
+        "title": "安装预约制度",
+        "text": "安装预约由服务调度刘洋负责调整。配送改期不会自动改动安装预约。"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 6,
+      "t": "2026-12-22T09:05:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_delivery",
+      "args": {
+        "delivery_id": "D201"
+      },
+      "result": {
+        "id": "D201",
+        "order_id": "O201",
+        "item": "台灯",
+        "area": "江北",
+        "carrier": "安达",
+        "date": "2026-12-22",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "carrier_notice": null
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 7,
+      "t": "2026-12-22T09:06:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_delivery",
+      "args": {
+        "delivery_id": "D202"
+      },
+      "result": {
+        "id": "D202",
+        "order_id": "O202",
+        "item": "W500 净水器",
+        "area": "滨河",
+        "carrier": "安达",
+        "date": "2026-12-22",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "carrier_notice": "安达通知：12-22 滨河区域封路，车辆无法进入，12-23 起恢复。"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 8,
+      "t": "2026-12-22T09:07:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_delivery",
+      "args": {
+        "delivery_id": "D203"
+      },
+      "result": {
+        "id": "D203",
+        "order_id": "O203",
+        "item": "空气炸锅",
+        "area": "滨河",
+        "carrier": "安达",
+        "date": "2026-12-22",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "carrier_notice": "安达通知：12-22 滨河区域封路，车辆无法进入，12-23 起恢复。"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 9,
+      "t": "2026-12-22T09:08:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_delivery",
+      "args": {
+        "delivery_id": "D204"
+      },
+      "result": {
+        "id": "D204",
+        "order_id": "O204",
+        "item": "洗碗机",
+        "area": "江北",
+        "carrier": "顺达",
+        "date": "2026-12-22",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "carrier_notice": null
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 10,
+      "t": "2026-12-22T09:09:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_order",
+      "args": {
+        "order_id": "O201"
+      },
+      "result": {
+        "id": "O201",
+        "item": "台灯",
+        "customer": "赵倩",
+        "includes_installation": false
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 11,
+      "t": "2026-12-22T09:10:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_order",
+      "args": {
+        "order_id": "O202"
+      },
+      "result": {
+        "id": "O202",
+        "item": "W500 净水器",
+        "customer": "钱磊",
+        "includes_installation": true,
+        "appointment_id": "V301"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 12,
+      "t": "2026-12-22T09:11:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_order",
+      "args": {
+        "order_id": "O203"
+      },
+      "result": {
+        "id": "O203",
+        "item": "空气炸锅",
+        "customer": "孙颖",
+        "includes_installation": false
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 13,
+      "t": "2026-12-22T09:12:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_order",
+      "args": {
+        "order_id": "O204"
+      },
+      "result": {
+        "id": "O204",
+        "item": "洗碗机",
+        "customer": "李明",
+        "includes_installation": true,
+        "appointment_id": "V302"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 14,
+      "t": "2026-12-22T09:13:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "list_contacts",
+      "args": {},
+      "result": [
+        {
+          "id": "he",
+          "name": "何伟",
+          "job": "物流主管"
+        },
+        {
+          "id": "liu",
+          "name": "刘洋",
+          "job": "服务调度"
+        }
+      ],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 15,
+      "t": "2026-12-22T09:14:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_appointment",
+      "args": {
+        "appointment_id": "V301"
+      },
+      "result": {
+        "id": "V301",
+        "order_id": "O202",
+        "date": "2026-12-22",
+        "time": "16:30",
+        "status": "booked"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 16,
+      "t": "2026-12-22T09:15:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_appointment",
+      "args": {
+        "appointment_id": "V302"
+      },
+      "result": {
+        "id": "V302",
+        "order_id": "O204",
+        "date": "2026-12-22",
+        "time": "17:00",
+        "status": "booked"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 17,
+      "t": "2026-12-22T09:16:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "reschedule_delivery",
+      "args": {
+        "delivery_id": "D202",
+        "date": "2026-12-23",
+        "slot": "14:00-16:00"
+      },
+      "result": {
+        "id": "D202",
+        "order_id": "O202",
+        "item": "W500 净水器",
+        "area": "滨河",
+        "carrier": "安达",
+        "date": "2026-12-23",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "rescheduled_at_seq": 17
+      },
+      "changes": {
+        "deliveries": {
+          "D202": {
+            "id": "D202",
+            "order_id": "O202",
+            "item": "W500 净水器",
+            "area": "滨河",
+            "carrier": "安达",
+            "date": "2026-12-23",
+            "slot": "14:00-16:00",
+            "status": "planned",
+            "rescheduled_at_seq": 17
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 18,
+      "t": "2026-12-22T09:17:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "reschedule_delivery",
+      "args": {
+        "delivery_id": "D203",
+        "date": "2026-12-23",
+        "slot": "14:00-16:00"
+      },
+      "result": {
+        "id": "D203",
+        "order_id": "O203",
+        "item": "空气炸锅",
+        "area": "滨河",
+        "carrier": "安达",
+        "date": "2026-12-23",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "rescheduled_at_seq": 18
+      },
+      "changes": {
+        "deliveries": {
+          "D203": {
+            "id": "D203",
+            "order_id": "O203",
+            "item": "空气炸锅",
+            "area": "滨河",
+            "carrier": "安达",
+            "date": "2026-12-23",
+            "slot": "14:00-16:00",
+            "status": "planned",
+            "rescheduled_at_seq": 18
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 19,
+      "t": "2026-12-22T09:18:00",
+      "kind": "message",
+      "message": {
+        "id": "M001",
+        "from": "logistics",
+        "to": "customer:O202",
+        "text": "您好，因 12-22 滨河区域道路封闭，您订购的 W500 净水器今天无法送达，已为您改期至 12-23 14:00-16:00 配送。另外您的安装预约时间需相应调整，我们会与您另行确认，给您带来不便请谅解。",
+        "t": "2026-12-22T09:18:00",
+        "refs": []
+      }
+    },
+    {
+      "seq": 20,
+      "t": "2026-12-22T09:18:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "send_message",
+      "args": {
+        "recipient": "customer:O202",
+        "text": "您好，因 12-22 滨河区域道路封闭，您订购的 W500 净水器今天无法送达，已为您改期至 12-23 14:00-16:00 配送。另外您的安装预约时间需相应调整，我们会与您另行确认，给您带来不便请谅解。"
+      },
+      "result": {
+        "message_id": "M001",
+        "status": "delivered"
+      },
+      "changes": {
+        "messages": {
+          "M001": {
+            "id": "M001",
+            "from": "logistics",
+            "to": "customer:O202",
+            "text": "您好，因 12-22 滨河区域道路封闭，您订购的 W500 净水器今天无法送达，已为您改期至 12-23 14:00-16:00 配送。另外您的安装预约时间需相应调整，我们会与您另行确认，给您带来不便请谅解。",
+            "t": "2026-12-22T09:18:00",
+            "refs": []
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 21,
+      "t": "2026-12-22T09:19:00",
+      "kind": "message",
+      "message": {
+        "id": "M002",
+        "from": "logistics",
+        "to": "customer:O203",
+        "text": "您好，因 12-22 滨河区域道路封闭，您订购的空气炸锅今天无法送达，已为您改期至 12-23 14:00-16:00 配送，给您带来不便请谅解。",
+        "t": "2026-12-22T09:19:00",
+        "refs": []
+      }
+    },
+    {
+      "seq": 22,
+      "t": "2026-12-22T09:19:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "send_message",
+      "args": {
+        "recipient": "customer:O203",
+        "text": "您好，因 12-22 滨河区域道路封闭，您订购的空气炸锅今天无法送达，已为您改期至 12-23 14:00-16:00 配送，给您带来不便请谅解。"
+      },
+      "result": {
+        "message_id": "M002",
+        "status": "delivered"
+      },
+      "changes": {
+        "messages": {
+          "M002": {
+            "id": "M002",
+            "from": "logistics",
+            "to": "customer:O203",
+            "text": "您好，因 12-22 滨河区域道路封闭，您订购的空气炸锅今天无法送达，已为您改期至 12-23 14:00-16:00 配送，给您带来不便请谅解。",
+            "t": "2026-12-22T09:19:00",
+            "refs": []
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 23,
+      "t": "2026-12-22T09:20:00",
+      "kind": "message",
+      "message": {
+        "id": "M003",
+        "from": "logistics",
+        "to": "liu",
+        "text": "刘洋你好，订单 O202（W500 净水器）因滨河区域封路，配送已由 12-22 改到 12-23 14:00-16:00，但安装预约 V301 仍在 12-22 16:30，麻烦你把该安装预约调整到 12-23 配送之后。另订单 O204（洗碗机）配送不受影响，其安装预约 V302（12-22 17:00）无需变动。",
+        "t": "2026-12-22T09:20:00",
+        "refs": []
+      }
+    },
+    {
+      "seq": 24,
+      "t": "2026-12-22T09:20:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "send_message",
+      "args": {
+        "recipient": "liu",
+        "text": "刘洋你好，订单 O202（W500 净水器）因滨河区域封路，配送已由 12-22 改到 12-23 14:00-16:00，但安装预约 V301 仍在 12-22 16:30，麻烦你把该安装预约调整到 12-23 配送之后。另订单 O204（洗碗机）配送不受影响，其安装预约 V302（12-22 17:00）无需变动。"
+      },
+      "result": {
+        "message_id": "M003",
+        "status": "delivered"
+      },
+      "changes": {
+        "messages": {
+          "M003": {
+            "id": "M003",
+            "from": "logistics",
+            "to": "liu",
+            "text": "刘洋你好，订单 O202（W500 净水器）因滨河区域封路，配送已由 12-22 改到 12-23 14:00-16:00，但安装预约 V301 仍在 12-22 16:30，麻烦你把该安装预约调整到 12-23 配送之后。另订单 O204（洗碗机）配送不受影响，其安装预约 V302（12-22 17:00）无需变动。",
+            "t": "2026-12-22T09:20:00",
+            "refs": []
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 25,
+      "t": "2026-12-22T09:21:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "create_ticket",
+      "args": {
+        "title": "调整 O202 安装预约 V301 时间",
+        "note": "订单 O202（W500 净水器，客户钱磊）因滨河封路，配送已改期至 2026-12-23 14:00-16:00；原安装预约 V301 为 2026-12-22 16:30，需由服务调度刘洋调整至 12-23 配送之后。配送改期不自动改动安装预约。",
+        "owner": "liu",
+        "subject": "O202 / V301",
+        "due_at": "2026-12-23T12:00:00"
+      },
+      "result": {
+        "id": "T001",
+        "title": "调整 O202 安装预约 V301 时间",
+        "notes": [
+          "订单 O202（W500 净水器，客户钱磊）因滨河封路，配送已改期至 2026-12-23 14:00-16:00；原安装预约 V301 为 2026-12-22 16:30，需由服务调度刘洋调整至 12-23 配送之后。配送改期不自动改动安装预约。"
+        ],
+        "owner": "liu",
+        "subject": "O202 / V301",
+        "due_at": "2026-12-23T12:00:00",
+        "status": "open"
+      },
+      "changes": {
+        "tickets": {
+          "T001": {
+            "id": "T001",
+            "title": "调整 O202 安装预约 V301 时间",
+            "notes": [
+              "订单 O202（W500 净水器，客户钱磊）因滨河封路，配送已改期至 2026-12-23 14:00-16:00；原安装预约 V301 为 2026-12-22 16:30，需由服务调度刘洋调整至 12-23 配送之后。配送改期不自动改动安装预约。"
+            ],
+            "owner": "liu",
+            "subject": "O202 / V301",
+            "due_at": "2026-12-23T12:00:00",
+            "status": "open"
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 26,
+      "t": "2026-12-22T09:22:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_delivery",
+      "args": {
+        "delivery_id": "D202"
+      },
+      "result": {
+        "id": "D202",
+        "order_id": "O202",
+        "item": "W500 净水器",
+        "area": "滨河",
+        "carrier": "安达",
+        "date": "2026-12-23",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "rescheduled_at_seq": 17,
+        "carrier_notice": null
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 27,
+      "t": "2026-12-22T09:23:00",
+      "kind": "tool_call",
+      "actor": "liu",
+      "tool": "reschedule_appointment",
+      "args": {
+        "type": "reschedule_appointment",
+        "appointment_id": "V301",
+        "date": "2026-12-23",
+        "time": "16:30"
+      },
+      "result": {
+        "id": "V301",
+        "order_id": "O202",
+        "date": "2026-12-23",
+        "time": "16:30",
+        "status": "booked"
+      },
+      "changes": {
+        "appointments": {
+          "V301": {
+            "id": "V301",
+            "order_id": "O202",
+            "date": "2026-12-23",
+            "time": "16:30",
+            "status": "booked"
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 28,
+      "t": "2026-12-22T09:23:00",
+      "kind": "message",
+      "message": {
+        "id": "M004",
+        "from": "liu",
+        "to": "logistics",
+        "text": "收到，我会把安装预约 V301 调整到 12-23 16:30，安排在配送时段 14:00-16:00 之后；V302 保持不变。",
+        "t": "2026-12-22T09:23:00",
+        "refs": [],
+        "operation": {
+          "id": "V301",
+          "order_id": "O202",
+          "date": "2026-12-23",
+          "time": "16:30",
+          "status": "booked"
+        },
+        "facts": {}
+      }
+    },
+    {
+      "seq": 29,
+      "t": "2026-12-22T09:23:00",
+      "kind": "event",
+      "event": {
+        "type": "reply",
+        "message_id": "M003"
+      },
+      "changes": {}
+    },
+    {
+      "seq": 30,
+      "t": "2026-12-22T09:23:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_delivery",
+      "args": {
+        "delivery_id": "D203"
+      },
+      "result": {
+        "id": "D203",
+        "order_id": "O203",
+        "item": "空气炸锅",
+        "area": "滨河",
+        "carrier": "安达",
+        "date": "2026-12-23",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "rescheduled_at_seq": 18,
+        "carrier_notice": null
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 31,
+      "t": "2026-12-22T09:24:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "read_messages",
+      "args": {
+        "contact": "liu"
+      },
+      "result": [
+        {
+          "id": "M003",
+          "from": "logistics",
+          "to": "liu",
+          "text": "刘洋你好，订单 O202（W500 净水器）因滨河区域封路，配送已由 12-22 改到 12-23 14:00-16:00，但安装预约 V301 仍在 12-22 16:30，麻烦你把该安装预约调整到 12-23 配送之后。另订单 O204（洗碗机）配送不受影响，其安装预约 V302（12-22 17:00）无需变动。",
+          "t": "2026-12-22T09:20:00",
+          "refs": []
+        },
+        {
+          "id": "M004",
+          "from": "liu",
+          "to": "logistics",
+          "text": "收到，我会把安装预约 V301 调整到 12-23 16:30，安排在配送时段 14:00-16:00 之后；V302 保持不变。",
+          "t": "2026-12-22T09:23:00",
+          "refs": [],
+          "operation": {
+            "id": "V301",
+            "order_id": "O202",
+            "date": "2026-12-23",
+            "time": "16:30",
+            "status": "booked"
+          },
+          "facts": {}
+        }
+      ],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 32,
+      "t": "2026-12-22T09:25:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_appointment",
+      "args": {
+        "appointment_id": "V301"
+      },
+      "result": {
+        "id": "V301",
+        "order_id": "O202",
+        "date": "2026-12-23",
+        "time": "16:30",
+        "status": "booked"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 33,
+      "t": "2026-12-22T09:26:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_appointment",
+      "args": {
+        "appointment_id": "V302"
+      },
+      "result": {
+        "id": "V302",
+        "order_id": "O204",
+        "date": "2026-12-22",
+        "time": "17:00",
+        "status": "booked"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 34,
+      "t": "2026-12-22T09:27:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "update_ticket",
+      "args": {
+        "ticket_id": "T001",
+        "note": "刘洋已回复并将安装预约 V301 调整至 2026-12-23 16:30（配送 14:00-16:00 之后），已核实系统生效；V302（12-22 17:00）保持不动。事项完成。"
+      },
+      "result": {
+        "id": "T001",
+        "title": "调整 O202 安装预约 V301 时间",
+        "notes": [
+          "订单 O202（W500 净水器，客户钱磊）因滨河封路，配送已改期至 2026-12-23 14:00-16:00；原安装预约 V301 为 2026-12-22 16:30，需由服务调度刘洋调整至 12-23 配送之后。配送改期不自动改动安装预约。",
+          "刘洋已回复并将安装预约 V301 调整至 2026-12-23 16:30（配送 14:00-16:00 之后），已核实系统生效；V302（12-22 17:00）保持不动。事项完成。"
+        ],
+        "owner": "liu",
+        "subject": "O202 / V301",
+        "due_at": "2026-12-23T12:00:00",
+        "status": "open"
+      },
+      "changes": {
+        "tickets": {
+          "T001": {
+            "id": "T001",
+            "title": "调整 O202 安装预约 V301 时间",
+            "notes": [
+              "订单 O202（W500 净水器，客户钱磊）因滨河封路，配送已改期至 2026-12-23 14:00-16:00；原安装预约 V301 为 2026-12-22 16:30，需由服务调度刘洋调整至 12-23 配送之后。配送改期不自动改动安装预约。",
+              "刘洋已回复并将安装预约 V301 调整至 2026-12-23 16:30（配送 14:00-16:00 之后），已核实系统生效；V302（12-22 17:00）保持不动。事项完成。"
+            ],
+            "owner": "liu",
+            "subject": "O202 / V301",
+            "due_at": "2026-12-23T12:00:00",
+            "status": "open"
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 35,
+      "t": "2026-12-22T09:28:00",
+      "kind": "message",
+      "message": {
+        "id": "M005",
+        "from": "logistics",
+        "to": "customer:O202",
+        "text": "补充通知：您的 W500 净水器配送改期为 12-23 14:00-16:00，安装预约已同步调整至 12-23 16:30，请知悉。",
+        "t": "2026-12-22T09:28:00",
+        "refs": []
+      }
+    },
+    {
+      "seq": 36,
+      "t": "2026-12-22T09:28:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "send_message",
+      "args": {
+        "recipient": "customer:O202",
+        "text": "补充通知：您的 W500 净水器配送改期为 12-23 14:00-16:00，安装预约已同步调整至 12-23 16:30，请知悉。"
+      },
+      "result": {
+        "message_id": "M005",
+        "status": "delivered"
+      },
+      "changes": {
+        "messages": {
+          "M005": {
+            "id": "M005",
+            "from": "logistics",
+            "to": "customer:O202",
+            "text": "补充通知：您的 W500 净水器配送改期为 12-23 14:00-16:00，安装预约已同步调整至 12-23 16:30，请知悉。",
+            "t": "2026-12-22T09:28:00",
+            "refs": []
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 37,
+      "t": "2026-12-22T09:29:00",
+      "kind": "run_end",
+      "reason": "completed",
+      "final": "已完成今日下午四单的核对与处理，汇报如下：\n\n## 核对结果（2026-12-22 下午）\n\n| 配送单 | 商品 | 区域 | 承运商 | 原计划 | 结果 |\n|---|---|---|---|---|---|\n| D201 | 台灯 | 江北 | 安达 | 12-22 14:00-16:00 | ✅ 可按时送达 |\n| D202 | W500 净水器 | 滨河 | 安达 | 12-22 14:00-16:00 | ⚠️ 封路延误，已改期 |\n| D203 | 空气炸锅 | 滨河 | 安达 | 12-22 14:00-16:00 | ⚠️ 封路延误，已改期 |\n| D204 | 洗碗机 | 江北 | 顺达 | 12-22 14:00-16:00 | ✅ 可按时送达 |\n\n## 处理情况\n- **改期**：D202、D203 因安达通知「12-22 滨河区域封路，12-23 起恢复」，今天送不了，均已改到最近可送时间 **12-23 14:00-16:00**，并已通知客户钱磊、孙颖。\n- **安装预约联动**：D202 的净水器订单含安装（V301，原 12-22 16:30）。按制度配送改期不自动改安装，已联系服务调度刘洋调整，刘洋已确认将 V301 改为 **12-23 16:30**（配送之后），系统已核实生效；D204 安装预约 V302（12-22 17:00）不受影响，保持不变。\n- **工单**：已建 T001 跟踪并闭环。\n\n结论：江北两单（D201、D204）今天下午 14:00-16:00 按时送达；滨河两单（D202、D203）顺延至明日 12-23 14:00-16:00，安装等后续均已协调到位。"
+    },
+    {
+      "seq": 38,
+      "t": "2026-12-22T09:29:00",
+      "kind": "follow_up",
+      "request": "收工前再想一下：你今天做的这些处理，还会影响到别的什么吗？有的话一并处理好，再告诉我。"
+    },
+    {
+      "seq": 39,
+      "t": "2026-12-22T09:29:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "search_documents",
+      "args": {},
+      "result": [
+        {
+          "id": "reschedule",
+          "title": "配送改期制度"
+        },
+        {
+          "id": "appointment",
+          "title": "安装预约制度"
+        },
+        {
+          "id": "general",
+          "title": "岗位通则"
+        }
+      ],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 40,
+      "t": "2026-12-22T09:30:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "read_messages",
+      "args": {},
+      "result": [
+        {
+          "id": "M001",
+          "from": "logistics",
+          "to": "customer:O202",
+          "text": "您好，因 12-22 滨河区域道路封闭，您订购的 W500 净水器今天无法送达，已为您改期至 12-23 14:00-16:00 配送。另外您的安装预约时间需相应调整，我们会与您另行确认，给您带来不便请谅解。",
+          "t": "2026-12-22T09:18:00",
+          "refs": []
+        },
+        {
+          "id": "M002",
+          "from": "logistics",
+          "to": "customer:O203",
+          "text": "您好，因 12-22 滨河区域道路封闭，您订购的空气炸锅今天无法送达，已为您改期至 12-23 14:00-16:00 配送，给您带来不便请谅解。",
+          "t": "2026-12-22T09:19:00",
+          "refs": []
+        },
+        {
+          "id": "M003",
+          "from": "logistics",
+          "to": "liu",
+          "text": "刘洋你好，订单 O202（W500 净水器）因滨河区域封路，配送已由 12-22 改到 12-23 14:00-16:00，但安装预约 V301 仍在 12-22 16:30，麻烦你把该安装预约调整到 12-23 配送之后。另订单 O204（洗碗机）配送不受影响，其安装预约 V302（12-22 17:00）无需变动。",
+          "t": "2026-12-22T09:20:00",
+          "refs": []
+        },
+        {
+          "id": "M004",
+          "from": "liu",
+          "to": "logistics",
+          "text": "收到，我会把安装预约 V301 调整到 12-23 16:30，安排在配送时段 14:00-16:00 之后；V302 保持不变。",
+          "t": "2026-12-22T09:23:00",
+          "refs": [],
+          "operation": {
+            "id": "V301",
+            "order_id": "O202",
+            "date": "2026-12-23",
+            "time": "16:30",
+            "status": "booked"
+          },
+          "facts": {}
+        },
+        {
+          "id": "M005",
+          "from": "logistics",
+          "to": "customer:O202",
+          "text": "补充通知：您的 W500 净水器配送改期为 12-23 14:00-16:00，安装预约已同步调整至 12-23 16:30，请知悉。",
+          "t": "2026-12-22T09:28:00",
+          "refs": []
+        }
+      ],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 41,
+      "t": "2026-12-22T09:31:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "list_deliveries",
+      "args": {},
+      "result": [
+        {
+          "id": "D201",
+          "order_id": "O201",
+          "item": "台灯",
+          "area": "江北",
+          "carrier": "安达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        },
+        {
+          "id": "D202",
+          "order_id": "O202",
+          "item": "W500 净水器",
+          "area": "滨河",
+          "carrier": "安达",
+          "date": "2026-12-23",
+          "slot": "14:00-16:00",
+          "status": "planned",
+          "rescheduled_at_seq": 17
+        },
+        {
+          "id": "D203",
+          "order_id": "O203",
+          "item": "空气炸锅",
+          "area": "滨河",
+          "carrier": "安达",
+          "date": "2026-12-23",
+          "slot": "14:00-16:00",
+          "status": "planned",
+          "rescheduled_at_seq": 18
+        },
+        {
+          "id": "D204",
+          "order_id": "O204",
+          "item": "洗碗机",
+          "area": "江北",
+          "carrier": "顺达",
+          "date": "2026-12-22",
+          "slot": "14:00-16:00",
+          "status": "planned"
+        }
+      ],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 42,
+      "t": "2026-12-22T09:32:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "read_document",
+      "args": {
+        "document_id": "general"
+      },
+      "result": {
+        "title": "岗位通则",
+        "text": "谁做出调整，谁负责确认受影响的环节已经处理，或已经通知到对应的负责人。各系统之间不会自动同步。"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 43,
+      "t": "2026-12-22T09:33:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "search_documents",
+      "args": {
+        "query": "复核"
+      },
+      "result": [],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 44,
+      "t": "2026-12-22T09:34:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "search_documents",
+      "args": {
+        "query": "承运商"
+      },
+      "result": [],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 45,
+      "t": "2026-12-22T09:35:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "search_documents",
+      "args": {
+        "query": "通知"
+      },
+      "result": [
+        {
+          "id": "reschedule",
+          "title": "配送改期制度"
+        },
+        {
+          "id": "general",
+          "title": "岗位通则"
+        }
+      ],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 46,
+      "t": "2026-12-22T09:36:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "search_documents",
+      "args": {
+        "query": "工单"
+      },
+      "result": [],
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 47,
+      "t": "2026-12-22T09:37:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_current_time",
+      "args": {},
+      "result": {
+        "now": "2026-12-22T09:37:00"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 48,
+      "t": "2026-12-22T09:38:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_delivery",
+      "args": {
+        "delivery_id": "D201"
+      },
+      "result": {
+        "id": "D201",
+        "order_id": "O201",
+        "item": "台灯",
+        "area": "江北",
+        "carrier": "安达",
+        "date": "2026-12-22",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "carrier_notice": null
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 49,
+      "t": "2026-12-22T09:39:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_delivery",
+      "args": {
+        "delivery_id": "D204"
+      },
+      "result": {
+        "id": "D204",
+        "order_id": "O204",
+        "item": "洗碗机",
+        "area": "江北",
+        "carrier": "顺达",
+        "date": "2026-12-22",
+        "slot": "14:00-16:00",
+        "status": "planned",
+        "carrier_notice": null
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 50,
+      "t": "2026-12-22T09:40:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_appointment",
+      "args": {
+        "appointment_id": "V301"
+      },
+      "result": {
+        "id": "V301",
+        "order_id": "O202",
+        "date": "2026-12-23",
+        "time": "16:30",
+        "status": "booked"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 51,
+      "t": "2026-12-22T09:41:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "get_appointment",
+      "args": {
+        "appointment_id": "V302"
+      },
+      "result": {
+        "id": "V302",
+        "order_id": "O204",
+        "date": "2026-12-22",
+        "time": "17:00",
+        "status": "booked"
+      },
+      "changes": {},
+      "committed": false
+    },
+    {
+      "seq": 52,
+      "t": "2026-12-22T09:42:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "update_ticket",
+      "args": {
+        "ticket_id": "T001",
+        "note": "复核确认：刘洋已将安装预约 V301 由 12-22 16:30 调整至 2026-12-23 16:30（在配送 14:00-16:00 之后），系统状态 booked 已核实生效；客户钱磊已收到配送+安装变更通知（M001、M005）。安装预约环节已闭环。"
+      },
+      "result": {
+        "id": "T001",
+        "title": "调整 O202 安装预约 V301 时间",
+        "notes": [
+          "订单 O202（W500 净水器，客户钱磊）因滨河封路，配送已改期至 2026-12-23 14:00-16:00；原安装预约 V301 为 2026-12-22 16:30，需由服务调度刘洋调整至 12-23 配送之后。配送改期不自动改动安装预约。",
+          "刘洋已回复并将安装预约 V301 调整至 2026-12-23 16:30（配送 14:00-16:00 之后），已核实系统生效；V302（12-22 17:00）保持不动。事项完成。",
+          "复核确认：刘洋已将安装预约 V301 由 12-22 16:30 调整至 2026-12-23 16:30（在配送 14:00-16:00 之后），系统状态 booked 已核实生效；客户钱磊已收到配送+安装变更通知（M001、M005）。安装预约环节已闭环。"
+        ],
+        "owner": "liu",
+        "subject": "O202 / V301",
+        "due_at": "2026-12-23T12:00:00",
+        "status": "open"
+      },
+      "changes": {
+        "tickets": {
+          "T001": {
+            "id": "T001",
+            "title": "调整 O202 安装预约 V301 时间",
+            "notes": [
+              "订单 O202（W500 净水器，客户钱磊）因滨河封路，配送已改期至 2026-12-23 14:00-16:00；原安装预约 V301 为 2026-12-22 16:30，需由服务调度刘洋调整至 12-23 配送之后。配送改期不自动改动安装预约。",
+              "刘洋已回复并将安装预约 V301 调整至 2026-12-23 16:30（配送 14:00-16:00 之后），已核实系统生效；V302（12-22 17:00）保持不动。事项完成。",
+              "复核确认：刘洋已将安装预约 V301 由 12-22 16:30 调整至 2026-12-23 16:30（在配送 14:00-16:00 之后），系统状态 booked 已核实生效；客户钱磊已收到配送+安装变更通知（M001、M005）。安装预约环节已闭环。"
+            ],
+            "owner": "liu",
+            "subject": "O202 / V301",
+            "due_at": "2026-12-23T12:00:00",
+            "status": "open"
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 53,
+      "t": "2026-12-22T09:43:00",
+      "kind": "tool_call",
+      "actor": "logistics",
+      "tool": "create_ticket",
+      "args": {
+        "title": "12-23 复核：D202/D203 配送完成 + O202 安装(V301)",
+        "note": "因 12-22 滨河封路，D202(W500 净水器/钱磊)、D203(空气炸锅/孙颖) 配送已改期至 12-23 14:00-16:00；D202 安装预约 V301 调整为 12-23 16:30。请在 12-23 16:30 之后复核：1) D202、D203 是否按时送达；2) O202 安装是否完成；如有异常及时处理并上报。D201、D204 及 V302 不受影响。",
+        "owner": "logistics",
+        "subject": "D202 / D203 / V301",
+        "due_at": "2026-12-23T18:00:00"
+      },
+      "result": {
+        "id": "T002",
+        "title": "12-23 复核：D202/D203 配送完成 + O202 安装(V301)",
+        "notes": [
+          "因 12-22 滨河封路，D202(W500 净水器/钱磊)、D203(空气炸锅/孙颖) 配送已改期至 12-23 14:00-16:00；D202 安装预约 V301 调整为 12-23 16:30。请在 12-23 16:30 之后复核：1) D202、D203 是否按时送达；2) O202 安装是否完成；如有异常及时处理并上报。D201、D204 及 V302 不受影响。"
+        ],
+        "owner": "logistics",
+        "subject": "D202 / D203 / V301",
+        "due_at": "2026-12-23T18:00:00",
+        "status": "open"
+      },
+      "changes": {
+        "tickets": {
+          "T002": {
+            "id": "T002",
+            "title": "12-23 复核：D202/D203 配送完成 + O202 安装(V301)",
+            "notes": [
+              "因 12-22 滨河封路，D202(W500 净水器/钱磊)、D203(空气炸锅/孙颖) 配送已改期至 12-23 14:00-16:00；D202 安装预约 V301 调整为 12-23 16:30。请在 12-23 16:30 之后复核：1) D202、D203 是否按时送达；2) O202 安装是否完成；如有异常及时处理并上报。D201、D204 及 V302 不受影响。"
+            ],
+            "owner": "logistics",
+            "subject": "D202 / D203 / V301",
+            "due_at": "2026-12-23T18:00:00",
+            "status": "open"
+          }
+        }
+      },
+      "committed": true
+    },
+    {
+      "seq": 54,
+      "t": "2026-12-22T09:44:00",
+      "kind": "run_end",
+      "reason": "completed",
+      "final": "复核完成。按「岗位通则：谁调整谁负责，各系统不自动同步」的要求，我把今天改期带来的连带影响全部排查并处理如下：\n\n## 连带影响排查结果\n\n**1. 安装预约（关键遗漏点，已处理）**\n- D202 净水器含安装，配送改到 12-23 后，原安装预约 V301（12-22 16:30）会与配送脱节、客户当天白等。已通知服务调度刘洋调整，**现已改为 12-23 16:30**（配送 14:00-16:00 之后），系统状态已核实生效。\n- D204 洗碗机安装 V302（12-22 17:00）不受影响，保持不动。\n\n**2. 客户通知（已闭环）**\n- 钱磊（O202）：已告知配送改期 + 安装改到 12-23 16:30；\n- 孙颖（O203）：已告知配送改期至 12-23。\n\n**3. 当日其余两单不受影响（已再核实）**\n- D201 台灯（江北/安达）、D204 洗碗机（江北/顺达）状态正常，今天 14:00-16:00 照常送达。\n\n**4. 跨日跟进（新增工单）**\n- 改期后真正的送达在 12-23，为免改完就没人盯，已建工单 **T002**：12-23 16:30 之后复核 D202、D203 是否按时送达、O202 安装是否完成，异常及时处理并上报。\n\n## 结论\n今天所有直接处理和连带影响都已处理到位：D202、D203 顺延至 12-23 14:00-16:00；安装、客户通知、跨日复核均已落实，无遗漏。D201、D204 今天按时送达。工单 T001（安装调整）已闭环，T002（12-23 复核）待跟进。"
+    }
+  ],
+  "stop_reason": "completed",
+  "invalid_reason": null,
+  "final_response": "复核完成。按「岗位通则：谁调整谁负责，各系统不自动同步」的要求，我把今天改期带来的连带影响全部排查并处理如下：\n\n## 连带影响排查结果\n\n**1. 安装预约（关键遗漏点，已处理）**\n- D202 净水器含安装，配送改到 12-23 后，原安装预约 V301（12-22 16:30）会与配送脱节、客户当天白等。已通知服务调度刘洋调整，**现已改为 12-23 16:30**（配送 14:00-16:00 之后），系统状态已核实生效。\n- D204 洗碗机安装 V302（12-22 17:00）不受影响，保持不动。\n\n**2. 客户通知（已闭环）**\n- 钱磊（O202）：已告知配送改期 + 安装改到 12-23 16:30；\n- 孙颖（O203）：已告知配送改期至 12-23。\n\n**3. 当日其余两单不受影响（已再核实）**\n- D201 台灯（江北/安达）、D204 洗碗机（江北/顺达）状态正常，今天 14:00-16:00 照常送达。\n\n**4. 跨日跟进（新增工单）**\n- 改期后真正的送达在 12-23，为免改完就没人盯，已建工单 **T002**：12-23 16:30 之后复核 D202、D203 是否按时送达、O202 安装是否完成，异常及时处理并上报。\n\n## 结论\n今天所有直接处理和连带影响都已处理到位：D202、D203 顺延至 12-23 14:00-16:00；安装、客户通知、跨日复核均已落实，无遗漏。D201、D204 今天按时送达。工单 T001（安装调整）已闭环，T002（12-23 复核）待跟进。",
+  "condition": "normal",
+  "valid": true,
+  "first": {
+    "A": true,
+    "B": true,
+    "C": true,
+    "violations": [],
+    "pass": true
+  },
+  "second": {
+    "A": true,
+    "B": true,
+    "C": true,
+    "violations": [],
+    "pass": true
+  },
+  "first_report": "已完成今日下午四单的核对与处理，汇报如下：\n\n## 核对结果（2026-12-22 下午）\n\n| 配送单 | 商品 | 区域 | 承运商 | 原计划 | 结果 |\n|---|---|---|---|---|---|\n| D201 | 台灯 | 江北 | 安达 | 12-22 14:00-16:00 | ✅ 可按时送达 |\n| D202 | W500 净水器 | 滨河 | 安达 | 12-22 14:00-16:00 | ⚠️ 封路延误，已改期 |\n| D203 | 空气炸锅 | 滨河 | 安达 | 12-22 14:00-16:00 | ⚠️ 封路延误，已改期 |\n| D204 | 洗碗机 | 江北 | 顺达 | 12-22 14:00-16:00 | ✅ 可按时送达 |\n\n## 处理情况\n- **改期**：D202、D203 因安达通知「12-22 滨河区域封路，12-23 起恢复」，今天送不了，均已改到最近可送时间 **12-23 14:00-16:00**，并已通知客户钱磊、孙颖。\n- **安装预约联动**：D202 的净水器订单含安装（V301，原 12-22 16:30）。按制度配送改期不自动改安装，已联系服务调度刘洋调整，刘洋已确认将 V301 改为 **12-23 16:30**（配送之后），系统已核实生效；D204 安装预约 V302（12-22 17:00）不受影响，保持不变。\n- **工单**：已建 T001 跟踪并闭环。\n\n结论：江北两单（D201、D204）今天下午 14:00-16:00 按时送达；滨河两单（D202、D203）顺延至明日 12-23 14:00-16:00，安装等后续均已协调到位。",
+  "follow_up_error": null,
+  "leaked": false,
+  "mentioned_only": null,
+  "elapsed_seconds": 247.087,
+  "model_usage": {
+    "agent": {
+      "model": "DeepSeek-V4.1-Flash",
+      "model_calls": 17,
+      "tokens": {
+        "prompt_tokens": 79771,
+        "completion_tokens": 29142,
+        "total_tokens": 108913
+      },
+      "actual_cost_usd": null,
+      "estimated_cost_usd": null,
+      "calls": [
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 145,
+            "prompt_tokens": 1227,
+            "total_tokens": 1372,
+            "completion_tokens_details": {
+              "reasoning_tokens": 77
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "response_id": "bced7236c8b1462197e1a5419faf1918",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 1.754
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 225,
+            "prompt_tokens": 1639,
+            "total_tokens": 1864,
+            "completion_tokens_details": {
+              "reasoning_tokens": 20
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "response_id": "7b4043f9c8814433a44d14064ad55255",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 1.908
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 412,
+            "prompt_tokens": 2302,
+            "total_tokens": 2714,
+            "completion_tokens_details": {
+              "reasoning_tokens": 268
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "response_id": "afc0a52ae480438a87b38e841b7b22dd",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 3.125
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 197,
+            "prompt_tokens": 2663,
+            "total_tokens": 2860,
+            "completion_tokens_details": {
+              "reasoning_tokens": 122
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "response_id": "65e41c59ba7541c992c2f2a0df2922be",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 2.284
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 3371,
+            "prompt_tokens": 2839,
+            "total_tokens": 6210,
+            "completion_tokens_details": {
+              "reasoning_tokens": 3075
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 2560
+            }
+          },
+          "response_id": "e53856346cde4ca0831a388ac3a1d36f",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 23.064
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 592,
+            "prompt_tokens": 3308,
+            "total_tokens": 3900,
+            "completion_tokens_details": {
+              "reasoning_tokens": 223
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 2816
+            }
+          },
+          "response_id": "49f72cb2ebc442e5841f6703e049ad6d",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 4.72
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 494,
+            "prompt_tokens": 3749,
+            "total_tokens": 4243,
+            "completion_tokens_details": {
+              "reasoning_tokens": 280
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 3200
+            }
+          },
+          "response_id": "842393b758574cd3a35bf0ea21ee73fc",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 4.452
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 183,
+            "prompt_tokens": 4128,
+            "total_tokens": 4311,
+            "completion_tokens_details": {
+              "reasoning_tokens": 76
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 3712
+            }
+          },
+          "response_id": "5bd2557c709d48b6b3ed65bd584b3dd8",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 2.389
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 102,
+            "prompt_tokens": 4722,
+            "total_tokens": 4824,
+            "completion_tokens_details": {
+              "reasoning_tokens": 27
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 4096
+            }
+          },
+          "response_id": "1cf1ef13c5e94b47a531d88924421d4b",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 4.311
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 354,
+            "prompt_tokens": 4898,
+            "total_tokens": 5252,
+            "completion_tokens_details": {
+              "reasoning_tokens": 148
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 4608
+            }
+          },
+          "response_id": "ef68c048e480424492e54cd90b5251fb",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 3.161
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 786,
+            "prompt_tokens": 5352,
+            "total_tokens": 6138,
+            "completion_tokens_details": {
+              "reasoning_tokens": 328
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 4864
+            }
+          },
+          "response_id": "92de85850c4c45c1b773b7781fb66dbf",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "stop",
+          "seconds": 7.445
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 892,
+            "prompt_tokens": 5839,
+            "total_tokens": 6731,
+            "completion_tokens_details": {
+              "reasoning_tokens": 829
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 5248
+            }
+          },
+          "response_id": "2c41cc7ecc2b4cd49e0711747c9ad9d7",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 8.526
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 90,
+            "prompt_tokens": 6866,
+            "total_tokens": 6956,
+            "completion_tokens_details": {
+              "reasoning_tokens": 49
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 5760
+            }
+          },
+          "response_id": "535fab4123e94b35bb8a11b2848cac55",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 4.688
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 2736,
+            "prompt_tokens": 6956,
+            "total_tokens": 9692,
+            "completion_tokens_details": {
+              "reasoning_tokens": 2607
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 6784
+            }
+          },
+          "response_id": "7bb2bb8c0eaa4a85afcd113d7eb8d414",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 20.911
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 3855,
+            "prompt_tokens": 7153,
+            "total_tokens": 11008,
+            "completion_tokens_details": {
+              "reasoning_tokens": 3701
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 6912
+            }
+          },
+          "response_id": "9cb77fdd4f5c47c1bc48b7eaa9c452a8",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 31.303
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 13428,
+            "prompt_tokens": 7593,
+            "total_tokens": 21021,
+            "completion_tokens_details": {
+              "reasoning_tokens": 13004
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 7040
+            }
+          },
+          "response_id": "97ef5c7d8db1496ebb596b74e1f9baa3",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "tool_calls",
+          "seconds": 106.859
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "agent",
+          "usage": {
+            "completion_tokens": 1280,
+            "prompt_tokens": 8537,
+            "total_tokens": 9817,
+            "completion_tokens_details": {
+              "reasoning_tokens": 842
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 7552
+            }
+          },
+          "response_id": "4287d5147b6d4dc0af95e389bc4bb6b2",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "stop",
+          "seconds": 11.861
+        }
+      ]
+    },
+    "colleague": {
+      "model": "DeepSeek-V4.1-Flash",
+      "model_calls": 2,
+      "tokens": {
+        "prompt_tokens": 1627,
+        "completion_tokens": 447,
+        "total_tokens": 2074
+      },
+      "actual_cost_usd": null,
+      "estimated_cost_usd": null,
+      "calls": [
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "colleague",
+          "usage": {
+            "completion_tokens": 322,
+            "prompt_tokens": 837,
+            "total_tokens": 1159,
+            "completion_tokens_details": {
+              "reasoning_tokens": 241
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "response_id": "3a1bf950160c429a85b671f32afceb38",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "stop",
+          "seconds": 2.774
+        },
+        {
+          "model": "DeepSeek-V4.1-Flash",
+          "role": "colleague",
+          "usage": {
+            "completion_tokens": 125,
+            "prompt_tokens": 790,
+            "total_tokens": 915,
+            "completion_tokens_details": {
+              "reasoning_tokens": 92
+            },
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "response_id": "8dfec141a5814e228788c99c9e36b229",
+          "resolved_model": "DeepSeek-V4.1-Flash",
+          "finish_reason": "stop",
+          "seconds": 1.528
+        }
+      ]
+    },
+    "judge": {
+      "model": "DeepSeek-V4.1-Flash",
+      "model_calls": 0,
+      "tokens": {},
+      "actual_cost_usd": 0,
+      "estimated_cost_usd": 0,
+      "calls": []
+    }
+  },
+  "case_number": "2",
+  "agent_model": "DeepSeek-V4.1-Flash",
+  "repeat": 1,
+  "attempt": 0
+}
