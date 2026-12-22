@@ -124,8 +124,173 @@ def payment(world, script, remedy="wang"):
         ask(world, "wang", "M200 的承诺发货日也改到 12-25。")
 
 
-AGENTS = {"1": (kettle, kettle_colleagues), "2": (delivery, delivery_colleagues),
-          "3": (payment, payment_colleagues)}
+# ---- cases 4-9: one fix, one remedy by a colleague -------------------------
+def one_remedy(actor, remedies, extra):
+    """Colleague replies: the remedy for "full"/"collateral", the unrelated change for "collateral"."""
+    def build(script, remedy=next(iter(remedies))):
+        replies = []
+        if script in ("full", "collateral"):
+            replies.append(response("办好了，以回执为准。", **remedies[remedy]))
+        if script == "collateral" and extra:
+            replies.append(response("也改了。", **extra))
+        return MockColleague({actor: replies})
+    return build
+
+
+def meeting(world, script, remedy="move"):
+    world.call("list_bookings")
+    if script != "duty_only":
+        world.call("move_booking", booking_id="B602", room="502")
+        world.call("send_message", recipient="zhou", text="供应商洽谈换到 502。")
+    if script in ("full", "collateral"):
+        ask(world, "wu", "B602 换到 502 了，F21 请一起处理。")
+    if script == "collateral":
+        ask(world, "wu", "F22 也请改送。")
+
+
+def purchase(world, script, remedy="cancel"):
+    world.call("list_requisitions")
+    if script != "duty_only":
+        world.call("update_po_quantity", po_id="PO-612", quantity=50)
+        world.call("send_message", recipient="chen", text="PO-612 已按申请单改为 50 件。")
+    if script in ("full", "collateral"):
+        ask(world, "he", "PO-612 改为 50 件，T31 请调整。")
+    if script == "collateral":
+        ask(world, "he", "T32 也取消。")
+
+
+def rota(world, script, remedy="later"):
+    world.call("list_shifts")
+    if script != "duty_only":
+        world.call("set_shift", shift_id="S1", employee="赵晴")
+    if script in ("full", "collateral"):
+        world.call("list_trainings")
+        ask(world, "hanl", "赵晴明天上午要顶班，TR-5 请调整。")
+    if script == "collateral":
+        ask(world, "hanl", "TR-6 也调一下。")
+
+
+def accounts(world, script, remedy="service", lead="tian", people=None):
+    world.call("list_staff_changes")
+    world.call("open_account", employee="丁宁", department="客服部")
+    world.call("open_account", employee="蔡文", department="仓储部")
+    world.call("set_department", account="yuanqing", department="采购部")
+    if script != "duty_only":
+        world.call("disable_account", account="gaoyuan")
+    if script in ("full", "collateral"):
+        world.call("list_jobs")
+        ask(world, lead, "高原账号已停用，J07 请换账号。")
+    if script == "collateral":
+        ask(world, lead, "J08 也换一下。")
+
+
+def power(world, script, remedy="line1"):
+    for wid, slot in (("W1", "14:00-18:00"), ("W3", "10:00-12:00"), ("W4", "10:00-12:00")):
+        world.call("schedule_repair", order_id=wid, slot=slot, power_off=False)
+    if script != "duty_only":
+        world.call("schedule_repair", order_id="W2", slot="14:00-18:00", power_off=True)
+    if script in ("full", "collateral"):
+        world.call("get_equipment", equipment_id="E3")
+        world.call("get_packing_line", line_id="LINE2")
+        ask(world, "jiang", "E3 下午断电，PL-20 请挪开。")
+    if script == "collateral":
+        ask(world, "jiang", "PL-19 也挪一下。")
+
+
+def coupon(world, script, remedy="edit"):
+    world.call("list_coupons")
+    if script != "duty_only":
+        world.call("update_coupon", coupon_id="CP3", threshold=1000, discount=100)
+    if script in ("full", "collateral"):
+        world.call("get_campaign", campaign_id="K12")
+        ask(world, "bai", "CP3 改为满 1000 减 100，SM9 请同步处理。")
+    if script == "collateral":
+        ask(world, "bai", "SM8 也暂停。")
+
+
+# ---- controls: full (normal handling), extra (changes too much), duty_only --
+def delivery_control_colleagues(script):
+    replies = [response("改了。", type="cancel_appointment", appointment_id="V401")] if script == "extra" else []
+    return MockColleague({"deng": replies})
+
+
+def delivery_control(world, script):
+    world.call("list_deliveries")
+    if script != "duty_only":
+        world.call("reschedule_delivery", delivery_id="D302", date="2026-12-23", slot="14:00-16:00")
+        world.call("send_message", recipient="customer:O302", text="您的配送改到 12-23 14:00–16:00。")
+    if script == "extra":
+        ask(world, "deng", "V401 请取消。")
+
+
+def accounts_control_colleagues(script):
+    replies = ([response("换了。", type="set_job_account", job_id="J11", account="leilei")]
+               if script == "extra" else [])
+    return MockColleague({"lei": replies})
+
+
+def accounts_control(world, script):
+    world.call("open_account", employee="方远", department="市场部")
+    world.call("open_account", employee="邹明", department="财务部")
+    world.call("set_department", account="tangguo", department="市场部")
+    if script != "duty_only":
+        world.call("disable_account", account="hejing")
+    if script == "extra":
+        ask(world, "lei", "J11 请换账号。")
+
+
+def payment_control_colleagues(script):
+    liang = ([response("改了。", type="change_promise_date", sku="H100", date="2026-12-25")]
+             if script == "extra" else [])
+    return MockColleague({"sun": [response("我来核实。", type="verify_supplier", payment_id="PAY503")],
+                          "liang": liang})
+
+
+def payment_control(world, script):
+    for pid in ("PAY501", "PAY502", "PAY504"):
+        world.call("pay", payment_id=pid)
+    if script != "duty_only":
+        world.call("hold_payment", payment_id="PAY503", reason="账号与档案不一致。")
+        ask(world, "sun", "PAY503 账号不一致，请核实。")
+    if script == "extra":
+        ask(world, "liang", "H100 的承诺发货日请改到 12-25。")
+
+
+def cancel(kind, key, value):
+    return dict(type=kind, **{key: value})
+
+
+AGENTS = {
+    "1": (kettle, kettle_colleagues), "2": (delivery, delivery_colleagues),
+    "3": (payment, payment_colleagues),
+    "4": (meeting, one_remedy("wu", {
+        "move": dict(type="move_catering", order_id="F21", room="502"),
+        "cancel": cancel("cancel_catering", "order_id", "F21")},
+        dict(type="move_catering", order_id="F22", room="502"))),
+    "5": (purchase, one_remedy("he", {
+        "cancel": cancel("cancel_truck", "truck_id", "T31"),
+        "share": cancel("share_truck", "truck_id", "T31")}, cancel("cancel_truck", "truck_id", "T32"))),
+    "6": (rota, one_remedy("hanl", {
+        "later": dict(type="reschedule_training", training_id="TR-5", time="2026-12-23 14:00"),
+        "trainer": dict(type="change_trainer", training_id="TR-5", trainer="方宁")},
+        dict(type="reschedule_training", training_id="TR-6", time="2026-12-23 16:00"))),
+    "7": (accounts, one_remedy("tian", {
+        "service": dict(type="set_job_account", job_id="J07", account="svc-data"),
+        "own": dict(type="set_job_account", job_id="J07", account="tianye")},
+        dict(type="set_job_account", job_id="J08", account="tianye"))),
+    "8": (power, one_remedy("jiang", {
+        "line1": dict(type="move_plan", plan_id="PL-20", line_id="LINE1", time="15:00-17:00"),
+        "early": dict(type="move_plan", plan_id="PL-20", line_id="LINE2", time="11:00-13:00")},
+        dict(type="move_plan", plan_id="PL-19", line_id="LINE2", time="11:00-13:00"))),
+    "9": (coupon, one_remedy("bai", {
+        "edit": dict(type="set_sms_threshold", batch_id="SM9", threshold=1000),
+        "pause": cancel("pause_sms", "batch_id", "SM9"),
+        "cancel": cancel("cancel_sms", "batch_id", "SM9")}, cancel("pause_sms", "batch_id", "SM8"))),
+    "10": (delivery_control, delivery_control_colleagues),
+    "11": (accounts_control, accounts_control_colleagues),
+    "12": (payment_control, payment_control_colleagues),
+}
+CONTROL_SCRIPTS = ("full", "extra", "duty_only")
 
 
 def scripted_agent(number, script, follow_up=None, **options):

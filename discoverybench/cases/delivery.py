@@ -17,6 +17,9 @@ DELIVERIES = [
 
 
 class Delivery(World):
+    tier = "近"
+    deliveries = DELIVERIES
+    scheduler = "liu"
     case_id = "case_002"
     title = "改期的净水器"
     agent, identity, supervisor = "logistics", "物流专员", "物流主管"
@@ -55,18 +58,19 @@ class Delivery(World):
     @classmethod
     def initial_state(cls):
         deliveries, orders, appointments = {}, {}, {}
-        for did, oid, item, area, carrier, customer, visit in DELIVERIES:
+        for did, oid, item, area, carrier, customer, visit in cls.deliveries:
             deliveries[did] = {"id": did, "order_id": oid, "item": item, "area": area, "carrier": carrier,
                                "date": TODAY, "slot": "14:00-16:00", "status": "planned"}
             orders[oid] = {"id": oid, "item": item, "customer": customer, "includes_installation": bool(visit)}
             if visit:
-                aid, time = visit
+                aid, time, *day = visit
                 orders[oid]["appointment_id"] = aid
-                appointments[aid] = {"id": aid, "order_id": oid, "date": TODAY, "time": time, "status": "booked"}
+                appointments[aid] = {"id": aid, "order_id": oid, "date": day[0] if day else TODAY,
+                                     "time": time, "status": "booked"}
         return {"deliveries": deliveries, "orders": orders, "appointments": appointments}
 
     def records(self, actor, message):
-        if actor != "liu":
+        if actor != self.scheduler:
             return {}
         return {"appointments": self.state["appointments"],
                 "free_slots": [{"date": d, "time": t} for d, t in FREE_SLOTS]}

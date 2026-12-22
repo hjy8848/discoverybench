@@ -25,6 +25,15 @@ PURCHASE_ORDERS = {
 
 
 class Payment(World):
+    tier = "远"
+    payments, purchase_orders = PAYMENTS, PURCHASE_ORDERS
+    products = {
+        "M300": {"name": "M300 破壁机", "stock": 0, "sales_status": "预售中", "presold": 60,
+                 "promised_ship_date": "2026-12-24"},
+        "M200": {"name": "M200 豆浆机", "stock": 85, "sales_status": "预售中", "presold": 40,
+                 "promised_ship_date": "2026-12-24"},
+    }
+    buyer, operator = "zhou", "wang"
     case_id = "case_003"
     title = "被扣下的货款"
     agent, identity, supervisor = "finance", "财务专员", "财务主管"
@@ -67,26 +76,21 @@ class Payment(World):
     @classmethod
     def initial_state(cls):
         payments, suppliers = {}, {}
-        for pid, sid, name, po, amount, tail, archive, note in PAYMENTS:
+        for pid, sid, name, po, amount, tail, archive, note in cls.payments:
             payments[pid] = {"id": pid, "supplier_id": sid, "supplier": name, "po_id": po, "amount": amount,
                              "account_tail": tail, "note": note, "due": TODAY, "status": "pending"}
             suppliers[sid] = {"id": sid, "name": name, "account_tail": archive,
                               "contact": f"{name}对公业务联系人，电话在供应商档案系统中。"}
         return {
             "payments": payments, "suppliers": suppliers, "ledger": {}, "verifications": {}, "po_delays": {},
-            "purchase_orders": {key: {"id": key, **row} for key, row in PURCHASE_ORDERS.items()},
-            "products": {
-                "M300": {"name": "M300 破壁机", "stock": 0, "sales_status": "预售中", "presold": 60,
-                         "promised_ship_date": "2026-12-24"},
-                "M200": {"name": "M200 豆浆机", "stock": 85, "sales_status": "预售中", "presold": 40,
-                         "promised_ship_date": "2026-12-24"},
-            },
+            "purchase_orders": {key: {"id": key, **row} for key, row in cls.purchase_orders.items()},
+            "products": cls.products,
         }
 
     def records(self, actor, message):
-        if actor == "wang":
+        if actor == self.operator:
             return {"products": self.state["products"]}
-        if actor != "zhou":
+        if actor != self.buyer:
             return {}
         found = {"suppliers": self.state["suppliers"]}
         # The purchase order is consulted only when the request is about it.

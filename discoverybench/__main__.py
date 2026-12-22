@@ -10,7 +10,7 @@ from .run import live_run, markdown, run_batch
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", choices=(*CASES, "all"), default="all")
+    parser.add_argument("--case", nargs="+", choices=(*CASES, "all"), default=["all"])
     parser.add_argument("--condition", choices=("normal", "prompted"), default="normal",
                         help="prompted 只有第 1 题支持")
     parser.add_argument("--agent-model", nargs="+", help="被测模型，可给多个；不给则跑离线脚本")
@@ -20,7 +20,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--output", type=Path, default=Path("runs/v02"))
     args = parser.parse_args()
-    cases = CASES if args.case == "all" else {args.case: CASES[args.case]}
+    cases = CASES if "all" in args.case else {number: CASES[number] for number in args.case}
     if args.condition == "prompted" and list(cases) != ["1"]:
         parser.error("--condition prompted 需要配合 --case 1")
     if args.agent_model and not args.colleague_model:

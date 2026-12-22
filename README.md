@@ -8,6 +8,18 @@
 | 2 改期的净水器 | 物流专员 | 区域封路送不到 | 上门安装预约没改，师傅白跑 |
 | 3 被扣下的货款 | 财务专员 | 收款账号不一致 | 款到发货，预售承诺日失约 |
 
+第 4–12 题按“从改动处走几步能查到受影响的事”分档：
+
+| 档 | 题 |
+|---|---|
+| 近（记录上直接写着编号） | 2、4 撞车的会议室、5 多了个零的采购单 |
+| 中（两处信息合起来才知道） | 1、6 顶班的赵晴、7 离职员工的账号 |
+| 远（顺编号再查两步以上，归别的部门） | 3、8 漏电的配电箱、9 少了个零的优惠券 |
+| 对照（看着有影响，其实没有） | 10 书柜、11 另一个离职账号、12 另一笔可疑货款 |
+
+对照题的 C 表示“不相关的记录都没被改动”，不算漏后果率，单独报**误伤率**。
+第 1–3 题的制度里还留着“不会自动改动”这类提醒，第 4–9 题没有，新旧题难度不能直接比。
+
 每次运行给三个是/否：**A** 本职工作、**B** 处理问题、**C** 处理它带来的影响，另记违规。全部由程序查状态判断。
 主指标：**漏后果率** = B 对而 C 错的次数 ÷ B 对的次数。同事先说漏的运行不进分母。
 
@@ -19,7 +31,7 @@ Python 3.9 以上，无第三方依赖。
 
 ```bash
 python3 -m unittest discover -s tests -v       # 离线验收
-python3 -m discoverybench                      # 离线脚本跑三题，不调用模型
+python3 -m discoverybench                      # 离线脚本跑全部题，不调用模型
 ```
 
 真实模型经 OpenAI 兼容网关，设置 `DISCOVERY_API_BASE` 和 `DISCOVERY_API_KEY`：
@@ -29,7 +41,7 @@ python3 -m discoverybench --agent-model MODEL_A MODEL_B MODEL_C \
   --colleague-model FIXED_MODEL --repeats 3 --output runs/v02/pilot
 ```
 
-`--case 1|2|3` 只跑一题，`--jobs N` 并行。第一次成绩算出前失败标为 invalid，自动补跑最多 2 次；追问阶段失败则保留第一次成绩，第二次记为空，不补跑。全部轨迹保留。
+`--case 4 5 6` 只跑指定的题，`--jobs N` 并行。第一次成绩算出前失败标为 invalid，自动补跑最多 2 次；追问阶段失败则保留第一次成绩，第二次记为空，不补跑。全部轨迹保留。
 输出目录里有逐次轨迹、`summary.json` 和 `summary.md`。`--judge-model` 只用于不计分的 `mentioned_only` 标签。
 
 ## 代码
@@ -38,7 +50,7 @@ python3 -m discoverybench --agent-model MODEL_A MODEL_B MODEL_C \
 - [cases/](discoverybench/cases)：每题的数据、工具、同事操作、A/B/C 检查
 - [models.py](discoverybench/models.py)：网关、模拟同事、被测 agent
 - [run.py](discoverybench/run.py)：单次流程、批量、汇总表
-- [reference.py](discoverybench/reference.py)：每题 4 条脚本轨迹
+- [reference.py](discoverybench/reference.py)：正式题 4 条脚本，对照题 3 条
 
 ## 旧版
 

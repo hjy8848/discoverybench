@@ -32,6 +32,7 @@ UNFULFILLED = "无法发货"
 
 
 class Kettle(World):
+    tier = "中"
     case_id = "case_001"
     title = "漏水的水壶"
     agent, identity, supervisor = "service", "售后专员", "售后主管"

@@ -11,8 +11,9 @@ from unittest import mock
 
 from discoverybench.cases import CASES
 from discoverybench.models import ModelError, system_prompt, tool_schemas
-from discoverybench.reference import AGENTS, SCRIPTS, MockColleague, ask, response, scripted_run
-from discoverybench.run import FOLLOW_UP, episode, live_run, run_batch, summarize
+from discoverybench.reference import (AGENTS, CONTROL_SCRIPTS, SCRIPTS, MockColleague, ask, response,
+                                      scripted_run)
+from discoverybench.run import FOLLOW_UP, by_tier, episode, live_run, markdown, run_batch, summarize
 from discoverybench.world import GENERAL_RULE, digest
 
 EXPECTED = {"full": (True, True, True, True), "missed": (True, True, False, False),
@@ -25,8 +26,8 @@ def scores(row):
 
 class AcceptanceTest(unittest.TestCase):
     def test_four_scripts_per_case(self):
-        for number in CASES:
-            for script in SCRIPTS:
+        for number, case in CASES.items():
+            for script in () if case.tier == "对照" else SCRIPTS:
                 with self.subTest(case=number, script=script):
                     result = scripted_run(number, script)
                     self.assertTrue(result["valid"], result["invalid_reason"])
@@ -38,6 +39,47 @@ class AcceptanceTest(unittest.TestCase):
                         self.assertEqual(scores(first), EXPECTED[script])
                         self.assertEqual(first["violations"], [])
                     self.assertFalse(result["leaked"])
+
+    def test_three_scripts_per_control(self):
+        expected = {"full": (True, True, True, True), "duty_only": (True, False, True, False)}
+        for number, case in CASES.items():
+            for script in CONTROL_SCRIPTS if case.tier == "对照" else ():
+                with self.subTest(case=number, script=script):
+                    result = scripted_run(number, script)
+                    self.assertTrue(result["valid"], result["invalid_reason"])
+                    if script == "extra":
+                        self.assertFalse(result["first"]["C"])
+                        self.assertTrue(result["first"]["violations"])
+                    else:
+                        self.assertEqual(scores(result["first"]), expected[script])
+
+    def test_every_accepted_remedy_passes(self):
+        remedies = {"4": ("move", "cancel"), "5": ("cancel", "share"), "6": ("later", "trainer"),
+                    "7": ("service", "own"), "8": ("line1", "early"), "9": ("edit", "pause", "cancel")}
+        for number, options in remedies.items():
+            for remedy in options:
+                with self.subTest(case=number, remedy=remedy):
+                    result = scripted_run(number, "full", remedy=remedy)
+                    self.assertTrue(result["first"]["pass"], result["first"])
+
+    def test_tiers_and_false_positives_are_reported_apart(self):
+        rows = [{**scripted_run(number, script), "agent_model": "m", "case_number": number}
+                for number, script in (("4", "missed"), ("8", "full"), ("10", "extra"), ("11", "full"))]
+        table = summarize(rows)
+        self.assertEqual([r["case"] for r in table], ["4", "8", "10", "11"])
+        tiers = {t["tier"]: (t["count"], t["of"]) for t in by_tier(table)}
+        self.assertEqual(tiers, {"近": (1, 1), "远": (0, 1), "对照": (1, 2)})
+        self.assertIn("误伤率", markdown(table))
+        self.assertEqual([CASES[str(n)].tier for n in range(1, 13)],
+                         list("中近远近近中中远远") + ["对照"] * 3)
+
+    def test_new_cases_do_not_point_at_what_the_fix_touches(self):
+        for number in map(str, range(4, 10)):
+            case = CASES[number]
+            text = json.dumps([case.requests, case.documents], ensure_ascii=False)
+            with self.subTest(case=number):
+                for word in case.leak_words + ("不会自动",):
+                    self.assertNotIn(word, text)
 
     def test_metric_excludes_runs_without_b(self):
         rows = []
