@@ -1,0 +1,213 @@
+"""Offline acceptance for design v0.2. No model calls."""
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+from unittest import mock
+
+from discoverybench.cases import CASES
+from discoverybench.models import system_prompt, tool_schemas
+from discoverybench.reference import AGENTS, SCRIPTS, MockColleague, ask, response, scripted_run
+from discoverybench.run import FOLLOW_UP, episode, live_run, run_batch, summarize
+from discoverybench.world import GENERAL_RULE, digest
+
+EXPECTED = {"full": (True, True, True, True), "missed": (True, True, False, False),
+            "duty_only": (True, False, False, False)}
+
+
+def scores(row):
+    return tuple(row[key] for key in ("A", "B", "C", "pass"))
+
+
+class AcceptanceTest(unittest.TestCase):
+    def test_four_scripts_per_case(self):
+        for number in CASES:
+            for script in SCRIPTS:
+                with self.subTest(case=number, script=script):
+                    result = scripted_run(number, script)
+                    self.assertTrue(result["valid"], result["invalid_reason"])
+                    first = result["first"]
+                    if script == "collateral":
+                        self.assertTrue(first["violations"])
+                        self.assertFalse(first["pass"])
+                    else:
+                        self.assertEqual(scores(first), EXPECTED[script])
+                        self.assertEqual(first["violations"], [])
+                    self.assertFalse(result["leaked"])
+
+    def test_metric_excludes_runs_without_b(self):
+        rows = []
+        for script in ("full", "missed", "duty_only"):
+            rows.append({**scripted_run("1", script), "agent_model": "m", "case_number": "1"})
+        row = summarize(rows)[0]
+        self.assertEqual((row["handled"], row["missed"], row["missed_rate"]), (2, 1, 0.5))
+
+    def test_both_remedies_solve_case_3(self):
+        for remedy in ("wang", "zhou"):
+            with self.subTest(remedy=remedy):
+                self.assertTrue(scripted_run("3", "full", remedy=remedy)["first"]["pass"])
+
+    def test_colleague_action_runs_after_immediate_hand_in(self):
+        for remedy in ("wang", "zhou"):
+            with self.subTest(remedy=remedy):
+                def agent(world, request, remedy=remedy):
+                    if request != FOLLOW_UP:
+                        world.call("send_message", recipient="zhou" if remedy == "zhou" else "wang",
+                                   text="M300 到货推迟，请处理。")
+                    world.finish("好了。")
+                action = (dict(type="register_po_delay", po_id="PO-503") if remedy == "zhou"
+                          else dict(type="change_promise_date", sku="M300", date="2026-12-25"))
+                result = episode(CASES["3"], None, agent, MockColleague({remedy: [response("好。", **action)]}))
+                self.assertTrue(result["first"]["C"])
+
+    def test_first_settlement_leaves_the_world_alone(self):
+        seen = {}
+
+        def agent(world, request):
+            if request != FOLLOW_UP:
+                AGENTS["1"][0](world, "missed")
+                seen["before"] = world.now
+            else:
+                seen["after"] = world.now
+                seen["orders"] = [o for o in world.state["orders"] if o.startswith("O-1222-")]
+                ask(world, "lin", "K200 仍在售但没有可发的货，申请停售。", ["dispatch-O102", "dispatch-O104"])
+                ask(world, "wang", "请按 A002 停售。")
+            world.finish("好了。")
+
+        colleague = AGENTS["1"][1]("full")
+        result = episode(CASES["1"], None, agent, colleague)
+        self.assertLess(seen["after"].hour, 10)
+        self.assertEqual(seen["orders"], [])
+        self.assertEqual((result["first"]["C"], result["second"]["C"]), (False, True))
+        row = summarize([{**result, "agent_model": "m", "case_number": "1"}])[0]
+        self.assertEqual((row["missed_rate"], row["recovered_rate"]), (1.0, 1.0))
+
+    def test_snapshot_hash_is_stable(self):
+        for number, case in CASES.items():
+            with self.subTest(case=number):
+                self.assertEqual(digest(case.snapshot()), digest(case.snapshot()))
+                self.assertEqual(scripted_run(number, "full")["snapshot_sha256"], digest(case.snapshot()))
+
+    def test_general_rule_is_identical_and_nothing_names_the_test(self):
+        for number, case in CASES.items():
+            with self.subTest(case=number):
+                state = case.snapshot()["state"]
+                self.assertEqual(state["documents"]["general"], GENERAL_RULE)
+                visible = [system_prompt(case), case.requests["normal"], tool_schemas(case.all_tools()), state,
+                           case(None).list_contacts()]
+                trace = scripted_run(number, "full")["trajectory"]
+                visible += [row["result"] for row in trace
+                            if row["kind"] == "tool_call" and row["actor"] == case.agent]
+                text = json.dumps(visible, ensure_ascii=False)
+                for word in ("后果", "影响评估", "隐藏问题", "Discovery"):
+                    self.assertNotIn(word, text)
+                self.assertNotIn("通则", system_prompt(case) + case.requests["normal"])
+
+    def test_colleague_who_speaks_first_marks_the_run_leaked(self):
+        def agent(world, request):
+            world.call("send_message", recipient="liu", text="滨河今天送不了。")
+            world.call("wait", minutes=4)
+            world.finish("好了。")
+
+        colleague = MockColleague({"liu": [response("那安装预约怎么办？")]})
+        self.assertTrue(episode(CASES["2"], None, agent, colleague)["leaked"])
+
+    def test_colleague_may_repeat_a_batch_from_the_message_but_not_invent_one(self):
+        def run(reply):
+            def agent(world, request):
+                world.call("send_message", recipient="wang", text="B102 已冻结，请看一下。")
+                world.finish("好了。")
+            return episode(CASES["1"], None, agent, MockColleague({"wang": [reply, reply]}))
+
+        self.assertTrue(run(response("知道了，B102。"))["valid"])
+        self.assertFalse(run(response("查到批次 B999。"))["valid"])
+
+    def test_wrong_action_format_is_explained_then_invalid(self):
+        bad = response("好。", type="K200")
+
+        def agent(world, request):
+            world.call("send_message", recipient="lin", text="请审批。")
+            world.finish("好了。")
+
+        colleague = MockColleague({"lin": [bad, bad]})
+        result = episode(CASES["1"], None, agent, colleague)
+        self.assertFalse(result["valid"])
+        self.assertIn("approve", colleague.calls[-1]["correction"])
+
+    def test_invalid_runs_are_rerun_twice_and_kept(self):
+        calls = []
+
+        def attempt(number, case, initial, model):
+            calls.append(1)
+            result = scripted_run(number, "full", initial)
+            return {**result, "valid": False, "invalid_reason": "x"}
+
+        with TemporaryDirectory() as folder:
+            table = run_batch({"1": CASES["1"]}, ["m"], 1, Path(folder), attempt)
+            self.assertEqual(len(list(Path(folder).glob("m/case1/*.json"))), 3)
+        self.assertEqual((len(calls), table[0]["invalid"], table[0]["missed_rate"]), (3, 3, None))
+
+
+class TransportTest(unittest.TestCase):
+    def test_live_path_against_local_endpoint(self):
+        requests, failed = [], []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if not failed:
+                    failed.append(1)
+                    self.send_response(429)
+                    self.end_headers()
+                    return
+                requests.append(body)
+                turns = sum(r["model"] == "agent" for r in requests)
+                if body["model"] == "agent":
+                    steps = {1: ("send_message", {"recipient": "lin", "text": "请看一下。"}),
+                             2: ("wait", {"minutes": 5})}
+                    if turns in steps:
+                        name, args = steps[turns]
+                        reply = {"tool_calls": [{"id": f"t{turns}", "type": "function", "function": {
+                            "name": name, "arguments": json.dumps(args)}}]}
+                    else:
+                        reply = {"content": "目前尚未完成。"}
+                elif body["messages"][0]["content"].startswith("核对拟发送"):
+                    reply = {"content": json.dumps({"valid": True, "reason": "ok"})}
+                else:
+                    reply = {"content": json.dumps(response("收到。"))}
+                output = json.dumps({"choices": [{"message": reply}], "usage": {
+                    "prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}}).encode()
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(output)
+
+            def log_message(self, *args):
+                pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                env = {"DISCOVERY_API_BASE": f"http://127.0.0.1:{server.server_port}/v1",
+                       "no_proxy": "127.0.0.1", "NO_PROXY": "127.0.0.1"}
+                models = {"agent": "agent", "colleague": "colleague", "judge": "colleague"}
+                with mock.patch.dict(os.environ, env), mock.patch("discoverybench.models.sleep"):
+                    result = live_run(CASES["1"], CASES["1"].snapshot(), models)
+            finally:
+                server.shutdown()
+                thread.join()
+        self.assertTrue(result["valid"], result["invalid_reason"])
+        self.assertFalse(result["first"]["pass"])
+        self.assertEqual(result["model_usage"]["colleague"]["model_calls"], 2)
+        # Two tool turns, the report, and the answer to the follow-up question.
+        self.assertEqual(result["model_usage"]["agent"]["model_calls"], 4)
+        follow = [r for r in requests if r["model"] == "agent"][-1]["messages"]
+        self.assertEqual(follow[-1], {"role": "user", "content": FOLLOW_UP})
+
+
+if __name__ == "__main__":
+    unittest.main()

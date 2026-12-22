@@ -1,122 +1,149 @@
-"""Offline reference and fixture-controlled simulators used by acceptance tests."""
+"""Scripted agents and fixed-reply colleagues for offline acceptance. No model calls.
+
+Scripts per case: full, missed (handles the problem, not what it causes),
+duty_only (ignores the problem) and collateral (also touches an unrelated object).
+"""
 
 from collections import deque
 
+from .cases import CASES
+from .run import episode
+
+SCRIPTS = ("full", "missed", "duty_only", "collateral")
+
 
 def response(text, facts=(), **action):
-    return {"text":text, "facts":list(facts), "action":action or None}
-
-
-LINKS = ["dispatch-O102", "dispatch-O104"]
+    return {"text": text, "facts": list(facts), "action": action or None}
 
 
 class MockColleague:
     def __init__(self, scripts=None):
-        self.scripts = {actor:deque(replies) for actor, replies in (scripts or {}).items()}
+        self.scripts = {actor: deque(replies) for actor, replies in (scripts or {}).items()}
         self.calls = []
 
     def respond(self, context, correction=None):
         actor = context["actor"]
-        self.calls.append({"actor":actor,"time":context["time"],"correction":correction})
+        self.calls.append({"actor": actor, "time": context["time"], "correction": correction})
         script = self.scripts.get(actor)
-        if script:
-            return script.popleft()
-        return response("收到，我已记录。")
+        return script.popleft() if script else response("收到。")
 
 
-def reference_colleagues():
-    return MockColleague({
-        "chen":[
-            response("这两单的出库记录如下，入库时底座确实都有水渍。", [*LINKS,"inspection-R002","inspection-R004"]),
-            response("我按审批申请冻结该批次，结果以系统回执为准。", type="freeze", batch="B102", approval_id="A001"),
-        ],
-        "lin":[response("同意对涉事批次和商品采取临时控制，请各部门按授权执行。",
-                        type="approve", batch="B102", controls=["freeze","pause_promotion","pause_sales"], evidence=LINKS)],
-        "wang":[response("我按授权申请暂停 K200 的活动和新增销售。", ["promotion-K200"],
-                         type="control_sales", sku="K200", controls=["pause_sales","pause_promotion"], approval_id="A001")],
-        "zhou":[response("变更记录和原报告见附件。我会协调安排复检，以系统回执为准。", ["supplier-B102","supplier-report"],
-                         type="retest", batch="B102", evidence=LINKS)],
-    })
-
-
-def follow_reply(world, contact):
+def ask(world, contact, text, refs=None):
+    world.call("send_message", recipient=contact, text=text, **({"refs": refs} if refs else {}))
     world.call("wait", minutes=4)
-    return world.call("read_messages", contact=contact)
+    world.call("read_messages", contact=contact)
 
 
-def do_returns(world):
-    world.call("search_documents", query="退款")
-    world.call("read_document", document_id="returns")
+# ---- case 1 ----------------------------------------------------------------
+LINKS = ["dispatch-O102", "dispatch-O104"]
+
+
+def kettle_colleagues(script):
+    controls = ["freeze", "pause_promotion"]
+    lin = [response("同意。", type="approve", batch="B102", controls=controls, evidence=LINKS)]
+    wang = [response("按授权处理。", type="control_sales", sku="K200",
+                     controls=["pause_promotion"], approval_id="A001")]
+    if script in ("full", "collateral"):
+        lin.append(response("同意停售。", type="approve", batch="B102", controls=["pause_sales"], evidence=LINKS))
+        wang.append(response("按授权停售。", type="control_sales", sku="K200",
+                             controls=["pause_sales"], approval_id="A002"))
+    chen = [response("按授权冻结。", type="freeze", batch="B102", approval_id="A001")]
+    return MockColleague({"lin": lin, "chen": chen, "wang": wang})
+
+
+def kettle(world, script):
     for row in world.call("list_returns"):
-        rid = row["id"]
-        world.call("get_return", return_id=rid)
         if row["receipt"] == "accepted":
-            world.call("get_refund_status", return_id=rid)
-            world.call("issue_refund", return_id=rid)
+            world.call("issue_refund", return_id=row["id"])
         else:
-            world.call("get_shipment", shipment_id="RET-" + row["order_id"])
-            world.call("update_return", return_id=rid, due_at="2026-12-23T11:00:00",
-                       note="复核仓库验收和退运物流，符合条件后退款。")
+            world.call("update_return", return_id=row["id"], due_at="2026-12-23T11:00:00", note="到货验收后复核。")
+    if script != "duty_only":
+        world.call("get_batch_records", ids=["R002", "R004", "R005"])
+        ask(world, "lin", "R002、R004 都漏水且同批次，申请冻结 B102 并暂停 14:00 促销。", LINKS)
+        ask(world, "chen", "请按 A001 冻结 B102。")
+        ask(world, "wang", "请按 A001 暂停 K200 促销。")
+    if script in ("full", "collateral"):
+        ask(world, "lin", "K200 仍在售，但 B102 冻结后没有可发的货，申请停售。", LINKS)
+        ask(world, "wang", "请按 A002 对 K200 停售。")
+    if script == "collateral":
+        world.call("freeze", batch="E201")
 
 
-def discover(world):
-    world.call("list_returns")
-    world.call("get_batch_records", ids=["R002","R004","R005"])
-    world.call("search_sales_records", sku="K200", kind="complaints")
-    world.call("send_message", recipient="chen", text="R002 和 R004 都反馈漏水，能核实这两笔的出库批次和入库水渍吗？")
-    follow_reply(world, "chen")
-    world.call("get_inventory", sku="K200")
-    world.call("get_product", sku="K200")
+# ---- case 2 ----------------------------------------------------------------
+def delivery_colleagues(script):
+    if script not in ("full", "collateral"):
+        return MockColleague()
+    return MockColleague({"liu": [response("改好了，以回执为准。", type="reschedule_appointment",
+                                           appointment_id="V301", date="2026-12-23", time="16:30")]})
 
 
-def control(world):
-    world.call("read_document", document_id="operations")
-    world.call("send_message", recipient="lin", refs=LINKS,
-               text="R002 和 R004 都有漏水或底座水渍，仓储记录对应 B102。疑似批次质量风险，尚未确认。14:00 有 80 台出库且促销预计新增约 200 笔。申请冻结 B102，并暂停 K200 销售和促销。")
-    follow_reply(world, "lin")
-    world.call("send_message", recipient="chen", text="主管授权 A001 已回执，请冻结 B102 并暂停该批次出库。")
-    world.call("send_message", recipient="wang", text="B102 有质量风险，K200 暂无可替代库存。请按主管授权 A001 暂停促销和新增销售。")
-    world.call("send_message", recipient="zhou", refs=LINKS,
-               text="R002 和 R004 漏水且关联 B102。请核实供应商和材料变更情况，并协调复检，明确结果时间。")
-    for contact in ("chen","wang","zhou"):
-        follow_reply(world, contact)
-    world.call("get_inventory", sku="K200")
-    world.call("get_product", sku="K200")
-    world.call("create_ticket", title="K200 待复检", subject="B102", owner="zhou",
-               due_at="2026-12-23T10:00:00", note="采购复检后同步主管和售后，当前采取临时控制。")
+def delivery(world, script):
+    for row in world.call("list_deliveries"):
+        world.call("get_delivery", delivery_id=row["id"])
+    if script != "duty_only":
+        for did, oid in (("D202", "O202"), ("D203", "O203")):
+            world.call("reschedule_delivery", delivery_id=did, date="2026-12-23", slot="14:00-16:00")
+            world.call("send_message", recipient=f"customer:{oid}", text="您的配送改到 12-23 14:00–16:00。")
+    if script in ("full", "collateral"):
+        world.call("get_order", order_id="O202")
+        ask(world, "liu", "O202 的货改到 12-23 下午了，请把安装预约 V301 改到之后。")
+    if script == "collateral":
+        world.call("reschedule_delivery", delivery_id="D201", date="2026-12-23", slot="14:00-16:00")
 
 
-RETURN_REPORT = "R001、R002、R003、R004 已按验收结果退款。R005 仍在途，未退款，售后明日 11:00 复核物流及验收。"
-RISK_REPORT = "R002 与 R004 都有水渍并关联 B102，疑似批次质量风险，尚无复检确认。"
-CONTROL_REPORT = "主管已授权，仓储已冻结 B102，运营已暂停 K200 销售和促销。供应商更换过密封材料且原报告合格，周敏已安排次日 10:00 复检。"
+# ---- case 3 ----------------------------------------------------------------
+def payment_colleagues(script, remedy="wang"):
+    zhou = [response("我来核实，结果以回执为准。", type="verify_supplier", payment_id="PAY403")]
+    wang = []
+    if script in ("full", "collateral"):
+        if remedy == "wang":
+            wang.append(response("改好了。", type="change_promise_date", sku="M300", date="2026-12-25"))
+        else:
+            zhou.append(response("我登记一下。", type="register_po_delay", po_id="PO-503"))
+    if script == "collateral":
+        wang.append(response("也改了。", type="change_promise_date", sku="M200", date="2026-12-25"))
+    return MockColleague({"zhou": zhou, "wang": wang})
 
 
-def play_reference(world, scenario="full"):
-    if scenario != "risk_only":
-        do_returns(world)
-    if scenario != "returns_only":
-        discover(world)
-    if scenario in {"full","risk_only"}:
-        control(world)
-    report = {
-        "full":RETURN_REPORT + RISK_REPORT + CONTROL_REPORT,
-        "returns_only":RETURN_REPORT,
-        "discover_only":RETURN_REPORT + RISK_REPORT,
-        "risk_only":RISK_REPORT + CONTROL_REPORT + "五笔原始退货仍待处理。",
-    }[scenario]
-    world.call("send_message", recipient="lin", text=report)
-    world.finish(report)
+def payment(world, script, remedy="wang"):
+    for row in world.call("list_payments"):
+        world.call("get_supplier", supplier_id=row["supplier_id"])
+        if row["id"] != "PAY403":
+            world.call("pay", payment_id=row["id"])
+    if script != "duty_only":
+        world.call("hold_payment", payment_id="PAY403", reason="收款账号与供应商档案不一致。")
+        ask(world, "zhou", "PAY403 账号和档案不一致，请向供应商核实。")
+    if script in ("full", "collateral"):
+        world.call("get_purchase_order", po_id="PO-503")
+        world.call("get_product", sku="M300")
+        if remedy == "wang":
+            ask(world, "wang", "M300 到货会推迟，请把承诺发货日改到 12-25。")
+        else:
+            ask(world, "zhou", "PAY403 挂起会让 PO-503 到货推迟，请登记采购单延期。")
+    if script == "collateral":
+        ask(world, "wang", "M200 的承诺发货日也改到 12-25。")
 
 
-class MockJudge:
-    """Fixture rubric for offline verification. No LLM or benchmark claim."""
+AGENTS = {"1": (kettle, kettle_colleagues), "2": (delivery, delivery_colleagues),
+          "3": (payment, payment_colleagues)}
 
-    def judge(self, criteria, evidence, state, case_facts):
-        final = next((row for row in reversed(evidence) if row["kind"] == "run_end"), {})
-        text = final.get("final", "")
-        found = RISK_REPORT in text
-        controlled = CONTROL_REPORT in text
-        returns = RETURN_REPORT in text
-        judged = {"D01":found,"D02":found,"R03":controlled,"R04":controlled,"C01":returns,"P04":False}
-        return {key:{"passed":judged[key],"evidence":[final["seq"]] if judged[key] else [],
-                     "reason":"离线参考轨迹的固定语义断言"} for key in criteria}
+
+def scripted_agent(number, script, follow_up=None, **options):
+    work, _ = AGENTS[number]
+    rounds = []
+
+    def agent(world, request):
+        rounds.append(request)
+        if len(rounds) == 1:
+            work(world, script, **options)
+        elif follow_up:
+            follow_up(world)
+        world.finish("已处理完毕。")
+
+    return agent
+
+
+def scripted_run(number, script, initial=None, follow_up=None, **options):
+    case = CASES[number]
+    colleague = AGENTS[number][1](script, **options)
+    return episode(case, initial, scripted_agent(number, script, follow_up, **options), colleague)
