@@ -106,6 +106,7 @@ class AcceptanceTest(unittest.TestCase):
         context = world.role_context(world.state["messages"]["M001"])
         shown = next(f for f in context["action_formats"] if f["type"] == "set_sms_threshold")
         self.assertNotIn("1000", json.dumps(shown, ensure_ascii=False))
+        self.assertIn("JSON 数字，不加引号", shown["threshold"])
         self.assertIn("先问清楚", context["rules"])
 
     def test_data_colleague_recognises_other_words_for_the_job(self):

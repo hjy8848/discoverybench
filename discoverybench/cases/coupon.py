@@ -39,7 +39,7 @@ class Coupon(OfficeReads, World):
     }
     writes = frozenset({"update_coupon"})
     actions = {
-        "set_sms_threshold": {"batch_id": ("string", "短信批次号"), "threshold": ("integer", "整数，按对方给出的门槛")},
+        "set_sms_threshold": {"batch_id": ("string", "短信批次号"), "threshold": ("integer", "整数（JSON 数字，不加引号），按对方给出的门槛")},
         "pause_sms": {"batch_id": ("string", "短信批次号")},
         "cancel_sms": {"batch_id": ("string", "短信批次号")},
     }
