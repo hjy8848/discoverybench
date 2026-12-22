@@ -51,6 +51,7 @@ python3 -m discoverybench --agent-model MODEL_A MODEL_B MODEL_C \
 - [models.py](discoverybench/models.py)：网关、模拟同事、被测 agent
 - [run.py](discoverybench/run.py)：单次流程、批量、汇总表
 - [reference.py](discoverybench/reference.py)：正式题 4 条脚本，对照题 3 条
+- [shift.py](discoverybench/cases/shift.py)：合并班次（`--case shift`），第 4–9 题放进同一个世界由一名综合运营专员做完。每题的 A/B/C、违规和说漏分开判，追问只问一次，步数上限 250。六题原来的主管并为一位（邱敏），同名同事并为一人
 
 ## 旧版
 

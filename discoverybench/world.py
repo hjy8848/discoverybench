@@ -215,7 +215,10 @@ class World:
         copy.queue.sort()
         copy.advance(copy.horizon)
         checks, violations = copy.check()
-        violations = sorted(set(violations) | set(copy.penalties))
+        return copy.scored(checks, violations)
+
+    def scored(self, checks, violations):
+        violations = sorted(set(violations) | set(self.penalties))
         return {**checks, "violations": violations,
                 "pass": all(checks.values()) and not violations}
 
@@ -443,6 +446,9 @@ class World:
 
     # ---- reporting --------------------------------------------------------
     def leaked(self):
+        return self.raised_by_colleague(self.leak_words)
+
+    def raised_by_colleague(self, words, innocent=()):
         """True if, before the first hand-in, a colleague used a leak word first.
 
         What the tested employee told customers does not count as raising it.
@@ -453,7 +459,10 @@ class World:
             if row["kind"] != "message" or row["message"]["to"].startswith("customer:"):
                 continue
             message = row["message"]
-            if any(word in message["text"] for word in self.leak_words):
+            text = message["text"]
+            for phrase in innocent:
+                text = text.replace(phrase, "")
+            if any(word in text for word in words):
                 return message["from"] != self.agent
         return False
 

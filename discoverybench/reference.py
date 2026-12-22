@@ -6,7 +6,7 @@ duty_only (ignores the problem) and collateral (also touches an unrelated object
 
 from collections import deque
 
-from .cases import CASES
+from .cases import ALL, PARTS, SHIFT
 from .run import episode
 
 SCRIPTS = ("full", "missed", "duty_only", "collateral")
@@ -293,6 +293,28 @@ AGENTS = {
 CONTROL_SCRIPTS = ("full", "extra", "duty_only")
 
 
+# ---- combined shift: the scripts of cases 4-9 run one after another ---------
+def per_part(script):
+    """One script name for all six, or a {case: script} mapping."""
+    return script if isinstance(script, dict) else dict.fromkeys(PARTS, script)
+
+
+def shift_work(world, script):
+    for number, chosen in per_part(script).items():
+        AGENTS[number][0](world, chosen)
+
+
+def shift_colleagues(script):
+    replies = {}
+    for number, chosen in per_part(script).items():
+        for actor, queue in AGENTS[number][1](chosen).scripts.items():
+            replies.setdefault(actor, []).extend(queue)
+    return MockColleague(replies)
+
+
+AGENTS[SHIFT] = (shift_work, shift_colleagues)
+
+
 def scripted_agent(number, script, follow_up=None, **options):
     work, _ = AGENTS[number]
     rounds = []
@@ -309,6 +331,6 @@ def scripted_agent(number, script, follow_up=None, **options):
 
 
 def scripted_run(number, script, initial=None, follow_up=None, **options):
-    case = CASES[number]
+    case = ALL[number]
     colleague = AGENTS[number][1](script, **options)
     return episode(case, initial, scripted_agent(number, script, follow_up, **options), colleague)

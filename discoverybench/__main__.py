@@ -3,14 +3,15 @@
 import argparse
 from pathlib import Path
 
-from .cases import CASES
+from .cases import ALL, CASES, SHIFT
 from .reference import scripted_run
-from .run import live_run, markdown, run_batch
+from .run import live_run, run_batch
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--case", nargs="+", choices=(*CASES, "all"), default=["all"])
+    parser.add_argument("--case", nargs="+", choices=(*ALL, "all"), default=["all"],
+                        help="shift 是第 4–9 题合并成的一个班次，all 只含单题")
     parser.add_argument("--condition", choices=("normal", "prompted"), default="normal",
                         help="prompted 只有第 1 题支持")
     parser.add_argument("--agent-model", nargs="+", help="被测模型，可给多个；不给则跑离线脚本")
@@ -20,7 +21,9 @@ def main():
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--output", type=Path, default=Path("runs/v02"))
     args = parser.parse_args()
-    cases = CASES if "all" in args.case else {number: CASES[number] for number in args.case}
+    cases = CASES if "all" in args.case else {number: ALL[number] for number in args.case}
+    if SHIFT in cases and len(cases) > 1:
+        parser.error("合并班次单独跑：--case shift")
     if args.condition == "prompted" and list(cases) != ["1"]:
         parser.error("--condition prompted 需要配合 --case 1")
     if args.agent_model and not args.colleague_model:
@@ -34,7 +37,7 @@ def main():
         return live_run(case, initial, models, args.condition)
 
     table = run_batch(cases, args.agent_model or ["scripted"], args.repeats, args.output, attempt, args.jobs)
-    print(markdown(table))
+    print((args.output / "summary.md").read_text(encoding="utf-8"))
     return int(any(row["valid"] == 0 for row in table))
 
 

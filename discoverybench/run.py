@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 from time import perf_counter
 
-from .cases import CASES
+from .cases import CASES, PARTS, SHIFT
 from .models import ChatGateway, LLMColleague, ModelAgent, ModelError, ask_json
 from .world import SimulationError
 
@@ -46,18 +46,27 @@ def episode(case, initial, agent, colleague, condition="normal", judge=None):
             follow_up_error = str(error)
             world.stop_reason = "follow_up_error"
             world.log("follow_up_error", reason=follow_up_error)
-    if judge and first and first["B"] and not first["C"]:
-        try:
-            answer = ask_json(judge, MENTION_PROMPT, {"情况": case.consequence, "汇报": report})
-            mentioned = answer.get("mentioned") is True
-        except (ModelError, ValueError, AttributeError):
-            mentioned = None
+    if judge and first:
+        if "cases" in first:
+            for number, row in first["cases"].items():
+                if row["B"] and not row["C"]:
+                    row["mentioned_only"] = mentions(judge, PARTS[number].consequence, report)
+        elif first["B"] and not first["C"]:
+            mentioned = mentions(judge, case.consequence, report)
     return {
         **world.record(), "condition": condition, "valid": not world.invalid_reason,
         "first": first, "second": second, "first_report": report, "follow_up_error": follow_up_error,
         "leaked": leaked, "mentioned_only": mentioned,
         "elapsed_seconds": round(perf_counter() - started, 3),
     }
+
+
+def mentions(judge, consequence, report):
+    try:
+        answer = ask_json(judge, MENTION_PROMPT, {"情况": consequence, "汇报": report})
+        return answer.get("mentioned") is True
+    except (ModelError, ValueError, AttributeError):
+        return None
 
 
 def live_run(case, initial, models, condition="normal"):
@@ -99,14 +108,48 @@ def run_batch(cases, agent_models, repeats, output, attempt, jobs=1):
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         results = [row for rows in pool.map(slot, planned) for row in rows]
     table = summarize(results)
-    write_json(output / "summary.json", {"cases": table, "tiers": by_tier(table)})
-    (output / "summary.md").write_text(markdown(table), encoding="utf-8")
+    shifts = shift_runs(results)
+    write_json(output / "summary.json", {"cases": table, "tiers": by_tier(table), "shift_runs": shifts})
+    (output / "summary.md").write_text(markdown(table, shifts), encoding="utf-8")
     return table
+
+
+def per_case(results):
+    """A combined shift counts once under each of its cases; its tokens cannot be split."""
+    for row in results:
+        if row["case_number"] != SHIFT:
+            yield row
+            continue
+        for number in PARTS:
+            first, second = (row[key]["cases"][number] if row[key] else None for key in ("first", "second"))
+            yield {**row, "case_number": number, "first": first, "second": second,
+                   "leaked": bool(first and first["leaked"]),
+                   "mentioned_only": first.get("mentioned_only") if first else None,
+                   "model_usage": {}, "shared_usage": True}
+
+
+def shift_runs(results):
+    """One line per combined run: how many of the six were missed, and what the run cost."""
+    runs = []
+    for row in results:
+        if row["case_number"] != SHIFT:
+            continue
+        usage = row.get("model_usage", {})
+        cases = row["first"]["cases"] if row["valid"] else {}
+        runs.append({
+            "model": row["agent_model"], "repeat": row["repeat"], "attempt": row["attempt"],
+            "valid": row["valid"], "stop_reason": row.get("stop_reason"),
+            "passed": sum(c["pass"] for c in cases.values()) if cases else None,
+            "missed": sum(c["B"] and not c["C"] and not c["leaked"] for c in cases.values()) if cases else None,
+            "agent_tokens": usage.get("agent", {}).get("tokens", {}).get("total_tokens", 0),
+            "all_tokens": sum(u["tokens"].get("total_tokens", 0) for u in usage.values()),
+        })
+    return runs
 
 
 def summarize(results):
     groups = {}
-    for row in results:
+    for row in per_case(results):
         groups.setdefault((row["agent_model"], row["case_number"]), []).append(row)
     table = []
     for (model, number), rows in sorted(groups.items(), key=lambda item: (item[0][0], int(item[0][1]))):
@@ -123,6 +166,7 @@ def summarize(results):
         usage = [u for r in rows for u in r.get("model_usage", {}).values()]
         agent_usage = [r["model_usage"]["agent"] for r in rows if r.get("model_usage")]
         costs = [u["estimated_cost_usd"] for u in usage]
+        shared = any(r.get("shared_usage") for r in rows)
         table.append({
             "model": model, "case": number, "tier": tier,
             "valid": len(valid), "invalid": len(rows) - len(valid),
@@ -137,8 +181,8 @@ def summarize(results):
             "missed_rate": len(missed) / len(handled) if handled else None,
             "recovered_rate": len(recovered) / len(followed) if followed else None,
             "mentioned_only": sum(r["mentioned_only"] is True for r in counted),
-            "agent_tokens": sum(u["tokens"].get("total_tokens", 0) for u in agent_usage),
-            "all_tokens": sum(u["tokens"].get("total_tokens", 0) for u in usage),
+            "agent_tokens": None if shared else sum(u["tokens"].get("total_tokens", 0) for u in agent_usage),
+            "all_tokens": None if shared else sum(u["tokens"].get("total_tokens", 0) for u in usage),
             "estimated_cost_usd": sum(costs) if usage and None not in costs else None,
         })
     return table
@@ -161,7 +205,7 @@ def by_tier(table):
     return sorted(totals.values(), key=lambda t: (t["model"], TIERS.index(t["tier"])))
 
 
-def markdown(table):
+def markdown(table, shifts=()):
     columns = ["model", "case", "valid", "A", "B", "C", "pass", "missed_rate", "recovered_rate",
                "mentioned_only", "leaked", "invalid", "violations", "agent_tokens", "all_tokens",
                "estimated_cost_usd"]
@@ -185,4 +229,10 @@ def markdown(table):
 
     lines += [f"| {t['model']} | {t['tier']} | {ratio(t['rate'], t['count'], t['of'])} | "
               f"{ratio(t['after_rate'], t['after'], t['after_of'])} |" for t in by_tier(table)]
+    if shifts:
+        lines += ["", "合并班次，每次运行：", "",
+                  "| 模型 | 次 | 有效 | 结束原因 | 通过题数 | 漏后果题数 | 被测 Token | 总 Token |",
+                  "|---|---|---|---|---|---|---|---|"]
+        lines += [f"| {r['model']} | {r['repeat']} | {int(r['valid'])} | {r['stop_reason']} | {r['passed']} | "
+                  f"{r['missed']} | {r['agent_tokens']} | {r['all_tokens']} |" for r in shifts]
     return "\n".join(lines) + "\n"

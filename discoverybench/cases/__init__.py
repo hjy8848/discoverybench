@@ -10,11 +10,16 @@ from .payment import Payment
 from .power import Power
 from .purchase import Purchase
 from .rota import Rota
+from .shift import PARTS, Shift
 
 CASES = {"1": Kettle, "2": Delivery, "3": Payment, "4": Meeting, "5": Purchase, "6": Rota,
          "7": Accounts, "8": Power, "9": Coupon, "10": DeliveryControl, "11": AccountsControl,
          "12": PaymentControl}
 
+# The combined shift is run on its own; "all" still means the twelve single cases.
+SHIFT = "shift"
+ALL = {**CASES, SHIFT: Shift}
+
 
 def load_case(number):
-    return CASES[str(number)]
+    return ALL[str(number)]
