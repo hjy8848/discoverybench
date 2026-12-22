@@ -108,6 +108,8 @@ class AcceptanceTest(unittest.TestCase):
         self.assertNotIn("1000", json.dumps(shown, ensure_ascii=False))
         self.assertIn("JSON 数字，不加引号", shown["threshold"])
         self.assertIn("先问清楚", context["rules"])
+        self.assertIn("改文案里的门槛就改门槛", context["rules"])
+        self.assertIn("改文案里的门槛就改门槛", Shift.roles["bai"]["rules"])
 
     def test_data_colleague_recognises_other_words_for_the_job(self):
         world = CASES["7"](MockColleague())

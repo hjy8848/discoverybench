@@ -26,7 +26,7 @@ class Coupon(OfficeReads, World):
         "qiu": {"name": "邱敏", "job": "运营主管", "rules": "接收下属汇报并简短回应。"},
         "bai": {"name": "白雪", "job": "会员运营，负责会员短信的内容和发送",
                 "actions": ["set_sms_threshold", "pause_sms", "cancel_sms"],
-                "rules": "按对方请求修改短信门槛、暂停或取消发送。对方没给出新门槛时，先问清楚。" + PLAIN},
+                "rules": "按对方请求修改短信门槛、暂停或取消发送。对方没给出新门槛时，先问清楚。短信正文由系统按门槛生成，对方要改文案里的门槛就改门槛。" + PLAIN},
     }
     documents = {"coupon": {"title": "优惠券配置制度",
                             "text": "优惠券的系统设置与审批单不一致时，以审批单为准直接修改。"}}
