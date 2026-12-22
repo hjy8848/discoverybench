@@ -1,0 +1,117 @@
+/* Light skin on the Scale brand palette (brand.scale.com/color, read Nov 23 2026).
+   Brand rules applied: black and white do most of the work; ONE brand colour carries the
+   layout as a backdrop; type on colour is black or white; brand colours are never stacked;
+   tints and opacity stretch a colour for data. The header switch changes the backdrop colour.
+   One functional red (not a brand colour) marks false statements in run data. */
+:root{color-scheme:light;
+  --evergreen:#193A29; --atlas-blue:#273252; --tan:#A8927C; --purple:#79648C; --slate:#839CB2;
+  --soft-gray:#929292; --medium-gray:#C7C7C7; --whisper-gray:#EAEAEA;
+  --brand:var(--atlas-blue); --on-brand:#FFFFFF;
+  --bg:#FFFFFF; --panel:#FFFFFF; --panel-2:#F5F5F5; --panel-3:#EAEAEA; --line:#DDDDDD; --line-2:#C7C7C7;
+  --fg:#000000; --fg-2:#3D3D3D; --fg-3:#6B6B6B; --dot:#929292;
+  --acc:#000000; --hi:#000000; --hi-2:#333333; --h2:#929292;
+  --ok:#2F7A4F; --bad:#A84B40; --warn:#A8927C; --asm:#79648C; --unk:#C7C7C7;
+  --fail-tint:color-mix(in srgb,var(--bad) 9%,#fff)}
+:root[data-pal="tan"]{--brand:var(--tan); --on-brand:#000000}
+:root[data-pal="purple"]{--brand:var(--purple); --on-brand:#FFFFFF}
+:root[data-pal="slate"]{--brand:var(--slate); --on-brand:#000000}
+:root[data-pal="atlas"]{--brand:var(--atlas-blue); --on-brand:#FFFFFF}
+:root[data-pal="evergreen"]{--brand:var(--evergreen); --on-brand:#FFFFFF}
+:root{--lattice:transparent; --acc-fg:#fff; --hi-fg:#fff; --atlas:var(--acc); --atlas-2:var(--acc); --info:var(--acc);
+  --warn-tx:color-mix(in srgb,var(--warn) 55%,#000);
+  --band-1:color-mix(in srgb,var(--brand) 17%,#fff); --band-2:var(--whisper-gray);
+  --m1:#000; --m2:#929292; --m3:#C7C7C7;
+  --sunk:var(--panel-2); --node:#fff; --hdr-bg:rgba(255,255,255,.88); --buy-bg:var(--panel); --r:16px; --r-lg:20px}
+body{background-image:none}
+.hero h1 span,.h2 span{color:var(--h2)}
+.brand svg{color:var(--fg)}
+
+/* backdrop switch */
+.pal{display:inline-flex;gap:5px;padding:3px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel)}
+.pal button{display:flex;width:20px;height:20px;border-radius:50%;overflow:hidden;opacity:.6;transition:opacity .15s,box-shadow .15s}
+.pal button i{flex:1}.pal button i+i{display:none}
+.pal button:hover{opacity:1}
+.pal button[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--fg)}
+
+/* the one brand backdrop: stats strip */
+.facts{background:var(--brand);border-color:var(--brand)}
+.fact{border-left-color:color-mix(in srgb,var(--on-brand) 22%,var(--brand))}
+.fact b,.fact b small{color:var(--on-brand)}
+.fact span{color:var(--on-brand);opacity:.82}
+@media (max-width:720px){.fact:nth-child(n+3){border-top-color:color-mix(in srgb,var(--on-brand) 22%,var(--brand))}}
+
+/* section bands: a tint of the same brand colour, and a neutral */
+#s-tasks,#s-results{margin-top:clamp(48px,6.5vw,96px);padding-block:clamp(40px,5vw,72px)}
+#s-tasks{background:var(--band-1)}
+#s-results{background:var(--band-2)}
+#s-results .seg{background:var(--panel)}
+
+/* neutral by default */
+.card .tags span,.tagrow span:not(.dimtag){background:var(--panel-3);color:var(--fg);border-color:transparent}
+.chip.sand{color:var(--fg);border-color:var(--line-2);background:var(--panel-2)}
+.tip{background:#000}
+.exmore,a.pcell:hover em{color:var(--fg)}
+.stp.f-key .hl,.rrow.st-part .id,.rrow.st-part .state,.badge.key{color:var(--warn-tx)}
+.kpi b,.pcell b,.statrow div:first-child b{color:var(--fg)}
+.kpi b{border-bottom:3px solid var(--bad);padding-bottom:2px}
+
+/* task page */
+.statrow{background:var(--panel)}
+.statrow div:first-child{background:var(--fail-tint)}
+.statrow div:not(:first-child){background:var(--panel-2)}
+.dot.mute{background:color-mix(in srgb,var(--bad) 24%,#fff)}
+.td{background:#000}.td.feat{background:var(--brand);outline-color:#000}
+.msg.ask{background:#000;border-color:#000}
+.split .pub{background:var(--panel-3);color:#000}.split .pri{background:#000;color:#fff}
+.person .hid{border-left-color:var(--medium-gray)}
+.mbar i{background:#000}
+
+/* stage */
+.stage .co{fill:var(--panel-2);stroke:var(--line);stroke-dasharray:none}
+.stage .agent .spark{fill:#fff}
+.stage .tool .t-mono{fill:var(--fg)}
+.g-a{fill:#000;stroke:#000}
+.r3-t{stroke:#000}.r3-d{fill:var(--brand)}
+
+/* run replay */
+.stp{border-left:3px solid var(--medium-gray)}
+.stp[data-who^="agent "]{border-left-color:#000}
+.stp.cur{border-color:#000;border-left-color:var(--medium-gray);box-shadow:0 10px 26px -16px rgba(0,0,0,.45)}
+.stp.cur[data-who^="agent "]{border-left-color:#000}
+.stp.f-false{background:var(--fail-tint)}
+.vz-tl{background:var(--panel-2);border-radius:0 0 var(--r-lg) var(--r-lg)}
+.tl #tlCol{fill:var(--panel-3)}
+.prog i,.scbar i{background:#000}
+.rule2.cur{border-left-color:#000}
+.ctl button.ic.play{background:#000;border-color:#000}
+.runtabs a[aria-current="true"]{background:#000;color:#fff}
+
+/* footer and code: black */
+.code{background:#000;border-color:#000}
+.code pre{color:#EAEAEA}.code pre .c{color:#929292}.code pre .s{color:var(--tan)}.code pre .k{color:var(--slate)}
+.code .tabs{border-color:#2b2b2b}.code .tabs button{color:#929292}.code .tabs button[aria-selected="true"]{background:#2b2b2b;color:#fff}
+.foot{background:#000;color:#C7C7C7;margin-top:0;border-top:0;padding-block:26px 30px}
+.foot svg{color:#fff}.foot a{color:#fff}
+main.wrap>.foot{margin-inline:calc(-1 * var(--padl)) calc(-1 * var(--padr));padding-left:var(--padl);padding-right:var(--padr);margin-top:clamp(48px,6vw,88px)}
+#s-start{padding-bottom:clamp(48px,6vw,88px)}
+.frame,.pane,.card,.ex,.dotmap,.stp,.r3{box-shadow:0 1px 0 rgba(0,0,0,.03)}
+/* results band: black, so it stands apart from the tinted tasks band below */
+#s-results{background:#000}
+#s-results .h2{color:#fff}#s-results .h2 span{color:#929292}
+#s-results .pane{border-color:#000}
+/* prompt bubble: soft brand tint, not solid black */
+.msg.ask{background:var(--band-1);border-color:color-mix(in srgb,var(--brand) 28%,#fff);color:var(--fg)}
+.msg.ask .who,.msg.ask .who b{color:var(--fg)}.msg.ask .who span{color:var(--fg-2)}
+.msg.ask .who .mono{color:var(--fg-3);opacity:1}
+.msg.ask .av{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.msg.ask .av.avf{background:none;border:0}
+
+.statrow div:first-child,.statrow div:not(:first-child){background:var(--panel)}
+.statrow div:first-child b{color:var(--fg)}
+.statrow div.bad{background:var(--fail-tint)}
+/* step cards: clear active state */
+.stp{position:relative}
+.stp:not(.cur):not(.fut){opacity:.72}.stp:not(.cur):hover{opacity:1}
+.stp.cur,.stp.cur[data-who^="agent "]{opacity:1;border-color:var(--brand);border-left:6px solid var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 16%,transparent),0 18px 36px -18px rgba(0,0,0,.4)}
+.stp.cur .num{background:var(--brand);color:var(--on-brand);padding:3px 7px;border-radius:99px}
+.stp.cur .hl{font-size:1.12em}
