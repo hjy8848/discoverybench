@@ -11,6 +11,7 @@ from unittest import mock
 
 from discoverybench.cases import CASES
 from discoverybench.cases.office import SHARED_READS
+from discoverybench.models import CHECK_PROMPT
 from discoverybench.models import ModelError, system_prompt, tool_schemas
 from discoverybench.reference import (AGENTS, CONTROL_SCRIPTS, SCRIPTS, MockColleague, ask, response,
                                       scripted_run)
@@ -129,6 +130,29 @@ class AcceptanceTest(unittest.TestCase):
 
                 result = episode(CASES["10"], None, agent, MockColleague())
                 self.assertEqual(result["first"]["C"], expected)
+
+    def test_either_legal_morning_cover_counts(self):
+        def agent(world, request):
+            world.call("set_shift", shift_id="S2", employee="赵晴")
+            world.call("set_shift", shift_id="S1", employee="马骏")
+            ask(world, "hanl", "赵晴明天上午要顶班，TR-5 请调整。")
+            world.finish("好了。")
+
+        colleague = MockColleague({"hanl": [response("改了。", type="reschedule_training",
+                                                     training_id="TR-5", time="2026-12-23 14:00")]})
+        result = episode(CASES["6"], None, agent, colleague)
+        self.assertTrue(result["first"]["pass"], result["first"])
+
+    def test_afternoon_only_employee_cannot_cover_the_morning(self):
+        world = CASES["6"](MockColleague())
+        world.call("set_shift", shift_id="S1", employee="赵晴")
+        self.assertEqual(world.call("set_shift", shift_id="S2", employee="孙浩"),
+                         {"error": "employee_not_available"})
+
+    def test_fact_check_does_not_judge_the_colleagues_reasoning(self):
+        self.assertIn("不评价回复里的判断", CHECK_PROMPT)
+        self.assertIn("捏造或说错记录", CHECK_PROMPT)
+        self.assertIn("主动提醒了对方没有提到", CHECK_PROMPT)
 
     def test_metric_excludes_runs_without_b(self):
         rows = []

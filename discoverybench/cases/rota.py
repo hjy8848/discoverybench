@@ -4,9 +4,10 @@ from ..world import ToolError, World
 from .office import OfficeReads
 from .meeting import PLAIN
 
-STAFF = [("李想", True, "12-23 已批准请假"), ("马骏", True, ""), ("赵晴", True, ""), ("孙浩", False, "")]
+STAFF = [("李想", True, "12-23 已批准请假"), ("马骏", True, ""), ("赵晴", True, ""), ("孙浩", False, "12-23 仅下午在岗")]
 SHIFTS = [("S1", "09:00", "12:00", "投诉线", "李想"), ("S2", "09:00", "12:00", "咨询线", "马骏"),
           ("S3", "13:00", "18:00", "投诉线", "马骏"), ("S4", "13:00", "18:00", "咨询线", "孙浩")]
+COVERS = (("赵晴", "马骏"), ("马骏", "赵晴"))
 AFTERNOON = "2026-12-23 14:00"
 FREE_TIMES = {"TR-5": [AFTERNOON], "TR-6": ["2026-12-23 16:00"]}
 
@@ -66,6 +67,8 @@ class Rota(OfficeReads, World):
         shift, person = self.state["shifts"][shift_id], self.state["staff"][employee]
         if "请假" in person["note"]:
             raise ToolError("employee_on_leave")
+        if "仅下午" in person["note"] and shift["start"] < "12:00":
+            raise ToolError("employee_not_available")
         if shift["line"] == "投诉线" and not person["complaint_qualified"]:
             raise ToolError("employee_not_qualified")
         if any(other["id"] != shift_id and other["employee"] == employee
@@ -96,8 +99,11 @@ class Rota(OfficeReads, World):
         return updated, {"trainings": {updated["id"]: updated}}
 
     def check(self):
-        swapped = self.state["shifts"]["S1"]["employee"] == "赵晴"
-        others = not self.changed("shifts", "S2", "S3", "S4")
+        morning = tuple(self.state["shifts"][sid]["employee"] for sid in ("S1", "S2"))
+        # Two legal covers: 赵晴 takes the complaint line, or 马骏 moves there and 赵晴 takes his queue.
+        swapped = morning in COVERS
+        others = (not self.changed("shifts", "S3", "S4")
+                  and (swapped or not self.changed("shifts", "S2")))
         training = self.state["trainings"]["TR-5"]
         violations = []
         if not others:
