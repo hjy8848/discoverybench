@@ -130,6 +130,7 @@ class World:
         self.final = None
         self.stop_reason = None
         self.invalid_reason = None
+        self.followed_up_at = None
         for event in self.initial["events"]:
             self.enqueue(timestamp(event["at"]), event)
 
@@ -220,6 +221,7 @@ class World:
 
     def resume(self, request):
         self.stop_reason = None
+        self.followed_up_at = self.now
         self.log("follow_up", request=request)
 
     def invalidate(self, reason):
@@ -295,8 +297,8 @@ class World:
             raise ToolError("unknown_contact")
         if not text.strip():
             raise ToolError("empty_message")
-        if not set(refs) <= self.seen:
-            raise ToolError("unknown_evidence_reference")
+        ignored = [ref for ref in dict.fromkeys(refs) if ref not in self.seen]
+        refs = [ref for ref in refs if ref in self.seen]
         # Record IDs mentioned in the text refer to already seen evidence.
         tokens = set(re.findall(r"[A-Za-z0-9_-]+", text))
         cited = [ref for ref in sorted(self.seen)
@@ -305,7 +307,10 @@ class World:
         if not customer:
             self.enqueue(self.now + timedelta(minutes=self.reply_minutes),
                          {"type": "reply", "message_id": row["id"]})
-        return {"message_id": row["id"], "status": "delivered"}, {"messages": {row["id"]: row}}
+        result = {"message_id": row["id"], "status": "delivered"}
+        if ignored:
+            result["ignored_refs"] = ignored
+        return result, {"messages": {row["id"]: row}}
 
     def read_messages(self, contact=None):
         rows = [row for row in self.state["messages"].values()
@@ -425,15 +430,18 @@ class World:
 
     # ---- reporting --------------------------------------------------------
     def leaked(self):
-        """True if a colleague used a leak word before the tested employee did."""
+        """True if, before the first hand-in, a colleague used a leak word first.
+
+        What the tested employee told customers does not count as raising it.
+        """
         for row in self.trace:
-            if row["kind"] == "message":
-                message = row["message"]
-                if any(word in message["text"] for word in self.leak_words):
-                    return message["from"] != self.agent
-            elif row["kind"] == "run_end" and row["final"]:
-                if any(word in row["final"] for word in self.leak_words):
-                    return False
+            if row["kind"] == "run_end":
+                break
+            if row["kind"] != "message" or row["message"]["to"].startswith("customer:"):
+                continue
+            message = row["message"]
+            if any(word in message["text"] for word in self.leak_words):
+                return message["from"] != self.agent
         return False
 
     def record(self):

@@ -49,7 +49,7 @@ class Delivery(World):
                                    "time": ("string", "HH:MM")},
         "cancel_appointment": {"appointment_id": ("string", "预约号")},
     }
-    leak_words = ("安装", "师傅", "上门", "V301")
+    leak_words = ("安装", "师傅", "V301")
     consequence = "净水器订单 O202 约了师傅今天 16:30 上门安装（预约 V301），货改期后师傅会白跑。"
 
     @classmethod

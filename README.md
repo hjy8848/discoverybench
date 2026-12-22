@@ -29,7 +29,7 @@ python3 -m discoverybench --agent-model MODEL_A MODEL_B MODEL_C \
   --colleague-model FIXED_MODEL --repeats 3 --output runs/v02/pilot
 ```
 
-`--case 1|2|3` 只跑一题，`--jobs N` 并行。运行失败标为 invalid，自动补跑最多 2 次，全部轨迹保留。
+`--case 1|2|3` 只跑一题，`--jobs N` 并行。第一次成绩算出前失败标为 invalid，自动补跑最多 2 次；追问阶段失败则保留第一次成绩，第二次记为空，不补跑。全部轨迹保留。
 输出目录里有逐次轨迹、`summary.json` 和 `summary.md`。`--judge-model` 只用于不计分的 `mentioned_only` 标签。
 
 ## 代码

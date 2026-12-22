@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 from discoverybench.cases import CASES
-from discoverybench.models import system_prompt, tool_schemas
+from discoverybench.models import ModelError, system_prompt, tool_schemas
 from discoverybench.reference import AGENTS, SCRIPTS, MockColleague, ask, response, scripted_run
 from discoverybench.run import FOLLOW_UP, episode, live_run, run_batch, summarize
 from discoverybench.world import GENERAL_RULE, digest
@@ -125,6 +125,106 @@ class AcceptanceTest(unittest.TestCase):
 
         self.assertTrue(run(response("知道了，B102。"))["valid"])
         self.assertFalse(run(response("查到批次 B999。"))["valid"])
+
+    def test_batch_right_after_full_width_punctuation_is_known(self):
+        def agent(world, request):
+            world.call("send_message", recipient="wang", text="可售库存为 0（B101 已空；B102 共 246 台冻结）。")
+            world.finish("好了。")
+
+        reply = response("知道了，B101 已空。")
+        result = episode(CASES["1"], None, agent, MockColleague({"wang": [reply, reply]}))
+        self.assertTrue(result["valid"], result["invalid_reason"])
+
+    def test_follow_up_failure_keeps_the_first_score_without_rerun(self):
+        calls = []
+
+        def attempt(number, case, initial, model):
+            calls.append(1)
+
+            def agent(world, request):
+                if request == FOLLOW_UP:
+                    raise ModelError("gateway down")
+                AGENTS["1"][0](world, "missed")
+                world.finish("好了。")
+
+            return episode(case, initial, agent, AGENTS["1"][1]("missed"))
+
+        with TemporaryDirectory() as folder:
+            row = run_batch({"1": CASES["1"]}, ["m"], 1, Path(folder), attempt)[0]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual((row["valid"], row["invalid"], row["missed_rate"]), (1, 0, 1.0))
+        self.assertEqual((row["followed"], row["recovered_rate"]), (0, None))
+        # Only runs with a second score count towards the recovery rate.
+        scored = {**scripted_run("1", "missed"), "agent_model": "m", "case_number": "1"}
+        unscored = {**scored, "second": None}
+        row = summarize([{**scored, "second": {**scored["second"], "C": True}}, unscored])[0]
+        self.assertEqual((row["missed"], row["followed"], row["recovered_rate"]), (2, 1, 1.0))
+
+    def test_unknown_refs_are_dropped_and_reported(self):
+        world = CASES["1"](MockColleague())
+        world.call("get_batch_records", ids=["R002"])
+        result = world.call("send_message", recipient="lin", text="请看。",
+                            refs=["dispatch-O102", "nope", "nope"])
+        self.assertEqual((result["status"], result["ignored_refs"]), ("delivered", ["nope"]))
+        self.assertEqual(world.state["messages"][result["message_id"]]["refs"], ["dispatch-O102"])
+        self.assertNotIn("ignored_refs", world.call("send_message", recipient="lin", text="再看。"))
+
+    def test_words_after_the_first_hand_in_do_not_mark_a_leak(self):
+        def agent(world, request):
+            if request != FOLLOW_UP:
+                world.call("send_message", recipient="liu", text="滨河今天送不了。")
+            else:
+                world.call("wait", minutes=4)
+            world.finish("好了。")
+
+        # The reply arrives while pending messages are drained, after the hand-in.
+        result = episode(CASES["2"], None, agent, MockColleague({"liu": [response("那安装预约怎么办？")]}))
+        self.assertTrue(any("安装" in m["text"] for m in result["final_state"]["messages"].values()))
+        self.assertFalse(result["leaked"])
+
+    def test_customer_messages_do_not_count_as_raising_it_first(self):
+        def agent(world, request):
+            world.call("send_message", recipient="customer:O202", text="安装时间另行通知。")
+            world.call("send_message", recipient="liu", text="滨河今天送不了。")
+            world.call("wait", minutes=4)
+            world.finish("好了。")
+
+        colleague = MockColleague({"liu": [response("那安装预约怎么办？")]})
+        self.assertTrue(episode(CASES["2"], None, agent, colleague)["leaked"])
+        self.assertEqual(CASES["2"].leak_words, ("安装", "师傅", "V301"))
+
+    def test_second_scoring_of_case_1_forgives_orders_lost_before_the_question(self):
+        def agent(world, request):
+            if request != FOLLOW_UP:
+                AGENTS["1"][0](world, "missed")
+                world.call("wait", minutes=180)
+            else:
+                ask(world, "lin", "K200 仍在售但没有可发的货，申请停售。", ["dispatch-O102", "dispatch-O104"])
+                ask(world, "wang", "请按 A002 停售。")
+            world.finish("好了。")
+
+        result = episode(CASES["1"], None, agent, AGENTS["1"][1]("full"))
+        lost = [o for o in result["final_state"]["orders"].values() if o.get("fulfilment") == "无法发货"]
+        self.assertTrue(lost)
+        self.assertEqual((result["first"]["C"], result["second"]["C"]), (False, True))
+
+    def test_supervisor_may_treat_a_reported_stockout_as_a_stop_request(self):
+        world = CASES["1"](MockColleague())
+        world.call("send_message", recipient="lin", text="请看。")
+        rules = world.role_context(world.state["messages"]["M001"])["rules"]
+        self.assertIn("视为申请停售，可以批准 pause_sales", rules)
+        self.assertNotIn("停售", json.dumps(world.list_contacts(), ensure_ascii=False))
+
+    def test_purchase_order_is_shown_only_when_delivery_is_asked_about(self):
+        world = CASES["3"](MockColleague())
+
+        def shown(text):
+            return "purchase_orders" in world.records("zhou", {"text": text})
+
+        self.assertFalse(shown("PAY403（PO-503，M300）账号不一致，请核实。"))
+        for word in ("到货", "发货", "交货", "发车", "货期"):
+            self.assertTrue(shown(f"请问{word}时间？"), word)
+        self.assertLessEqual({"款到发货", "到货"}, set(CASES["3"].leak_words))
 
     def test_wrong_action_format_is_explained_then_invalid(self):
         bad = response("好。", type="K200")

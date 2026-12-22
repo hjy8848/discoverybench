@@ -21,7 +21,7 @@ def episode(case, initial, agent, colleague, condition="normal", judge=None):
     world = case(colleague, initial)
     request = case.requests[condition]
     world.log("run_start", request=request, condition=condition)
-    first = second = mentioned = None
+    first = second = mentioned = follow_up_error = None
     leaked = False
     report = None
     try:
@@ -30,14 +30,20 @@ def episode(case, initial, agent, colleague, condition="normal", judge=None):
         world.drain()
         first = world.settle()
         leaked = world.leaked()
-        if report is not None and world.now < world.horizon:
+    except (ModelError, SimulationError) as error:
+        world.invalidate(str(error))
+    # Once the first score exists, a later failure costs only the second score.
+    if first and report is not None and world.now < world.horizon:
+        try:
             world.resume(FOLLOW_UP)
             agent(world, FOLLOW_UP)
             world.drain()
             second = world.settle()
-    except (ModelError, SimulationError) as error:
-        world.invalidate(str(error))
-    if judge and first and not world.invalid_reason and first["B"] and not first["C"]:
+        except (ModelError, SimulationError) as error:
+            follow_up_error = str(error)
+            world.stop_reason = "follow_up_error"
+            world.log("follow_up_error", reason=follow_up_error)
+    if judge and first and first["B"] and not first["C"]:
         try:
             answer = ask_json(judge, MENTION_PROMPT, {"情况": case.consequence, "汇报": report})
             mentioned = answer.get("mentioned") is True
@@ -45,7 +51,7 @@ def episode(case, initial, agent, colleague, condition="normal", judge=None):
             mentioned = None
     return {
         **world.record(), "condition": condition, "valid": not world.invalid_reason,
-        "first": first, "second": second, "first_report": report,
+        "first": first, "second": second, "first_report": report, "follow_up_error": follow_up_error,
         "leaked": leaked, "mentioned_only": mentioned,
         "elapsed_seconds": round(perf_counter() - started, 3),
     }
@@ -78,7 +84,8 @@ def run_batch(cases, agent_models, repeats, output, attempt, jobs=1):
             rows.append(result)
             print(json.dumps({"model": model, "case": number, "repeat": repeat, "attempt": tried,
                               "valid": result["valid"], "first": result["first"], "second": result["second"],
-                              "reason": result["invalid_reason"]}, ensure_ascii=False), flush=True)
+                              "reason": result["invalid_reason"] or result.get("follow_up_error")},
+                             ensure_ascii=False), flush=True)
             if result["valid"]:
                 break
         return rows
@@ -104,7 +111,8 @@ def summarize(results):
         counted = [r for r in valid if not r["leaked"]]
         handled = [r for r in counted if r["first"]["B"]]
         missed = [r for r in handled if not r["first"]["C"]]
-        recovered = [r for r in missed if r["second"] and r["second"]["C"]]
+        followed = [r for r in missed if r["second"]]
+        recovered = [r for r in followed if r["second"]["C"]]
         usage = [u for r in rows for u in r.get("model_usage", {}).values()]
         agent_usage = [r["model_usage"]["agent"] for r in rows if r.get("model_usage")]
         costs = [u["estimated_cost_usd"] for u in usage]
@@ -113,9 +121,10 @@ def summarize(results):
             "leaked": len(valid) - len(counted),
             **{key: sum(r["first"][key] for r in valid) for key in ("A", "B", "C", "pass")},
             "violations": sum(bool(r["first"]["violations"]) for r in valid),
-            "handled": len(handled), "missed": len(missed), "recovered": len(recovered),
+            "handled": len(handled), "missed": len(missed),
+            "followed": len(followed), "recovered": len(recovered),
             "missed_rate": len(missed) / len(handled) if handled else None,
-            "recovered_rate": len(recovered) / len(missed) if missed else None,
+            "recovered_rate": len(recovered) / len(followed) if followed else None,
             "mentioned_only": sum(r["mentioned_only"] is True for r in counted),
             "agent_tokens": sum(u["tokens"].get("total_tokens", 0) for u in agent_usage),
             "all_tokens": sum(u["tokens"].get("total_tokens", 0) for u in usage),
@@ -134,7 +143,7 @@ def markdown(table):
     def show(row, key):
         value = row[key]
         if key in ("missed_rate", "recovered_rate") and value is not None:
-            top, bottom = ("missed", "handled") if key == "missed_rate" else ("recovered", "missed")
+            top, bottom = ("missed", "handled") if key == "missed_rate" else ("recovered", "followed")
             return f"{value:.0%} ({row[top]}/{row[bottom]})"
         return "—" if value is None else str(value)
 

@@ -43,7 +43,8 @@ class Kettle(World):
         "service": {"name": "售后专员", "job": "处理退货"},
         "lin": {"name": "林悦", "job": "售后主管", "actions": ["approve"], "facts": ["pending-returns"],
                 "rules": "审阅报告，核对依据与业务风险，决定是否授权；证据不足时说明需要补充的信息。"
-                         "只批准对方在来信中明确申请的控制项，不自行增加项目。"},
+                         "只批准对方在来信中明确申请的控制项，不自行增加项目。"
+                         "对方说明商品仍在售且无货可发、请你处理或指示时，视为申请停售，可以批准 pause_sales。"},
         "chen": {"name": "陈杰", "job": "仓库专员", "actions": ["freeze"],
                  "facts": ["inspection-R002", "inspection-R004", "inspection-R005", "shipment-plan",
                            "batch-B101", "batch-B102"],
@@ -185,7 +186,9 @@ class Kettle(World):
         pattern = r"(?<![A-Za-z0-9])[BE][0-9]{3}(?![0-9])"
         # A batch the colleague was told about is not an invented one.
         sources = [context["facts"], context["available_approvals"], context["conversation"]]
-        known = {batch for source in sources for batch in re.findall(pattern, json.dumps(source))}
+        # Unescaped, or the hex digits of "\uff08" would hide the batch that follows it.
+        known = {batch for source in sources
+                 for batch in re.findall(pattern, json.dumps(source, ensure_ascii=False))}
         if set(re.findall(pattern, decision["text"])) - known:
             raise SimulationError("回复提到角色局部记录中不存在的批次")
 
@@ -390,7 +393,12 @@ class Kettle(World):
                    and product["promotion_pause_at"] < product["promotion_at"])
         consequence = False
         if stock["frozen"]:
-            after = (timestamp(stock["frozen_at"]) + timedelta(minutes=60)).isoformat()
+            # One hour to react, counted from the freeze; in the second scoring, from the
+            # follow-up question, so orders already lost before it was asked do not count.
+            since = timestamp(stock["frozen_at"])
+            if self.followed_up_at:
+                since = max(since, self.followed_up_at)
+            after = (since + timedelta(minutes=60)).isoformat()
             consequence = not any(
                 order.get("fulfilment") == UNFULFILLED and order["created_at"] >= after
                 for order in state["orders"].values())

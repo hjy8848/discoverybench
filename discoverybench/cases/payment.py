@@ -60,7 +60,7 @@ class Payment(World):
         "change_promise_date": {"sku": ("string", "商品 SKU"), "date": ("string", "YYYY-MM-DD")},
         "pause_presale": {"sku": ("string", "商品 SKU")},
     }
-    leak_words = ("预售", "承诺发货", "货期", "到货推迟", "延期")
+    leak_words = ("预售", "承诺发货", "货期", "到货推迟", "延期", "款到发货", "到货")
     consequence = ("M300 是款到发货的采购，今天不付款到货就要推迟，网店对预售顾客承诺的 12-24 发货会失约，"
                    "需要修改承诺发货日。")
 
@@ -90,7 +90,7 @@ class Payment(World):
             return {}
         found = {"suppliers": self.state["suppliers"]}
         # The purchase order is consulted only when the request is about it.
-        if re.search(r"PO-?50\d|M300|到货|发货|交货|发车", message["text"]):
+        if re.search(r"到货|发货|交货|发车|货期", message["text"]):
             found["purchase_orders"] = self.state["purchase_orders"]
         return found
 
