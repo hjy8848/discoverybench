@@ -1,6 +1,7 @@
 """Case 6: covering a shift. The stand-in is also teaching that morning."""
 
 from ..world import ToolError, World
+from .office import OfficeReads
 from .meeting import PLAIN
 
 STAFF = [("李想", True, "12-23 已批准请假"), ("马骏", True, ""), ("赵晴", True, ""), ("孙浩", False, "")]
@@ -10,7 +11,7 @@ AFTERNOON = "2026-12-23 14:00"
 FREE_TIMES = {"TR-5": [AFTERNOON], "TR-6": ["2026-12-23 16:00"]}
 
 
-class Rota(World):
+class Rota(OfficeReads, World):
     tier = "中"
     case_id = "case_006"
     title = "顶班的赵晴"
@@ -29,7 +30,6 @@ class Rota(World):
         "list_shifts": ("列出明天（12-23）的客服班次", {}, {}),
         "list_staff": ("列出客服员工的资质和请假情况", {}, {}),
         "set_shift": ("更换某个班次的当班人", {"shift_id": "string", "employee": "string"}, {}),
-        "list_trainings": ("列出明天的培训和讲师", {}, {}),
     }
     writes = frozenset({"set_shift"})
     actions = {

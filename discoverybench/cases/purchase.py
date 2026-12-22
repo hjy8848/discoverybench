@@ -1,6 +1,7 @@
 """Case 5: one zero too many. Fixing the order leaves a full truck almost empty."""
 
 from ..world import ToolError, World
+from .office import OfficeReads
 from .meeting import PLAIN
 
 # po, item, requested, ordered, truck
@@ -8,7 +9,7 @@ ORDERS = [("PO-611", "封箱胶带", 200, 200, None), ("PO-612", "折叠货架",
           ("PO-613", "周转箱", 120, 120, "T32"), ("PO-614", "标签纸", 80, 80, None)]
 
 
-class Purchase(World):
+class Purchase(OfficeReads, World):
     tier = "近"
     case_id = "case_005"
     title = "多了个零的采购单"
@@ -28,7 +29,6 @@ class Purchase(World):
         "list_purchase_orders": ("列出今天要发出的采购单", {}, {}),
         "list_requisitions": ("列出对应的采购申请单", {}, {}),
         "update_po_quantity": ("修改采购单数量", {"po_id": "string", "quantity": "integer"}, {}),
-        "get_truck": ("查看提货车次", {"truck_id": "string"}, {}),
     }
     writes = frozenset({"update_po_quantity"})
     actions = {"cancel_truck": {"truck_id": ("string", "车次号")}, "share_truck": {"truck_id": ("string", "车次号")}}

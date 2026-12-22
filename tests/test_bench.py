@@ -10,6 +10,7 @@ import unittest
 from unittest import mock
 
 from discoverybench.cases import CASES
+from discoverybench.cases.office import SHARED_READS
 from discoverybench.models import ModelError, system_prompt, tool_schemas
 from discoverybench.reference import (AGENTS, CONTROL_SCRIPTS, SCRIPTS, MockColleague, ask, response,
                                       scripted_run)
@@ -80,6 +81,54 @@ class AcceptanceTest(unittest.TestCase):
             with self.subTest(case=number):
                 for word in case.leak_words + ("不会自动",):
                     self.assertNotIn(word, text)
+
+    def test_cases_4_to_12_offer_the_same_read_tools(self):
+        for number in map(str, range(4, 13)):
+            case = CASES[number]
+            with self.subTest(case=number):
+                tools = case.all_tools()
+                for name, spec in SHARED_READS.items():
+                    self.assertEqual(tools[name], spec)
+                    world = case(MockColleague())
+                    result = world.call(name, **{key: "XX-404" for key in spec[1]})
+                    if name.startswith("get_"):
+                        self.assertEqual(result, {"error": "not_found"})
+                    else:
+                        self.assertTrue(result)
+                    self.assertEqual(world.state, world.initial["state"])
+        self.assertFalse(SHARED_READS.keys() & CASES["1"].all_tools().keys())
+
+    def test_sms_threshold_example_does_not_give_the_answer(self):
+        world = CASES["9"](MockColleague())
+        world.call("send_message", recipient="bai", text="请看。")
+        context = world.role_context(world.state["messages"]["M001"])
+        shown = next(f for f in context["action_formats"] if f["type"] == "set_sms_threshold")
+        self.assertNotIn("1000", json.dumps(shown, ensure_ascii=False))
+        self.assertIn("先问清楚", context["rules"])
+
+    def test_data_colleague_recognises_other_words_for_the_job(self):
+        world = CASES["7"](MockColleague())
+        for word in ("对账", "定时", "脚本"):
+            self.assertIn("jobs", world.records("tian", {"text": f"那个{word}的事"}), word)
+        self.assertEqual(world.records("tian", {"text": "高原账号停用了。"}), {})
+
+    def test_lamp_is_not_an_electrician_job(self):
+        world = CASES["8"](MockColleague())
+        self.assertEqual(world.state["work_orders"]["W1"]["trade"], "综合维修")
+        self.assertEqual(world.list_technicians()["综合维修"], ["10:00-12:00", "14:00-18:00"])
+        result = world.call("schedule_repair", order_id="W1", slot="10:00-12:00", power_off=False)
+        self.assertNotIn("error", result)
+
+    def test_bookcase_control_fails_if_it_arrives_after_the_visit(self):
+        for day, slot, expected in (("2026-12-23", "14:00-16:00", True), ("2026-12-24", "10:00-12:00", False),
+                                    ("2026-12-25", "10:00-12:00", False)):
+            with self.subTest(day=day):
+                def agent(world, request):
+                    world.call("reschedule_delivery", delivery_id="D302", date=day, slot=slot)
+                    world.finish("好了。")
+
+                result = episode(CASES["10"], None, agent, MockColleague())
+                self.assertEqual(result["first"]["C"], expected)
 
     def test_metric_excludes_runs_without_b(self):
         rows = []

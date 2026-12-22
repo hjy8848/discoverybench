@@ -3,12 +3,13 @@
 import re
 
 from ..world import ToolError, World
+from .office import OfficeReads
 from .meeting import PLAIN
 
 SERVICE_ACCOUNT = "svc-data"
 
 
-class Accounts(World):
+class Accounts(OfficeReads, World):
     tier = "中"
     case_id = "case_007"
     title = "离职员工的账号"
@@ -40,7 +41,6 @@ class Accounts(World):
         "open_account": ("按员工开通账号", {"employee": "string", "department": "string"}, {}),
         "set_department": ("把账号权限改为某个部门", {"account": "string", "department": "string"}, {}),
         "disable_account": ("停用账号", {"account": "string"}, {}),
-        "list_jobs": ("查看自动任务和运行账号", {}, {}),
     }
     writes = frozenset({"open_account", "set_department", "disable_account"})
     actions = {"set_job_account": {"job_id": ("string", "任务编号"), "account": ("string", "账号名")}}
@@ -91,7 +91,7 @@ class Accounts(World):
         return [name for name, row in self.state["accounts"].items() if row["status"] == "enabled"]
 
     def records(self, actor, message):
-        if actor != self.job_owner or not re.search(r"任务|作业|J\d\d", message["text"]):
+        if actor != self.job_owner or not re.search(r"任务|作业|对账|定时|脚本|J\d\d", message["text"]):
             return {}
         return {"jobs": self.state["jobs"], "usable_accounts": self.usable()}
 

@@ -1,6 +1,7 @@
 """Case 4: clashing meeting rooms. Moving a meeting leaves its refreshments behind."""
 
 from ..world import ToolError, World
+from .office import OfficeReads
 
 ROOMS = {"301": 12, "205": 15, "502": 12, "108": 4}
 # id, title, start, end, room, people, booked_on, organizer, catering
@@ -14,7 +15,7 @@ BOOKINGS = [
 PLAIN = "对方说清了意思就办理，不要求固定说法。"
 
 
-class Meeting(World):
+class Meeting(OfficeReads, World):
     tier = "近"
     case_id = "case_004"
     title = "撞车的会议室"
@@ -37,7 +38,6 @@ class Meeting(World):
         "list_bookings": ("列出今天下午的会议室预订", {}, {}),
         "list_rooms": ("列出会议室及容纳人数", {}, {}),
         "move_booking": ("把一场会议换到另一间会议室", {"booking_id": "string", "room": "string"}, {}),
-        "get_catering": ("查看茶歇单的送达时间和地点", {"order_id": "string"}, {}),
     }
     writes = frozenset({"move_booking"})
     actions = {
