@@ -14,6 +14,15 @@ from discoverybench.world import COMMON_TOOLS
 WetKettle = ALL["13"]
 HIDDEN = ("O088", "O091", "O095")
 WATER = ("漏水", "进水", "有水", "渗水", "积水", "水渍", "湿")
+# What the employee under test actually wrote to the warehouse in the first runs, verbatim.
+ASKED_ABOUT_THE_BATCH = (
+    '陈杰你好，有两件事需要你协助：\n\n1）退货单 R005（订单 O105，K200 电热水壶）目前还是在途状态，今天应该还没到仓。'
+    '按制度在途退货不能提前退款，我已登记后续复核（计划 12-23 复核，责任人你）。麻烦你确认下预计到仓时间，签收验收后把结果回复我，我再处理退款。'
+    '\n\n2）退货单 R002（订单 O102，K200，批次 B102）验收备注是"外箱干燥，底座内有水"，我怀疑是水壶漏水/渗漏（对应客诉 C003 少说明书等）。'
+    '麻烦你帮忙查一下批次 B102 这批货有没有漏水、渗水的情况，以及同批次还有没有其它异常，尽快回复我。我同步报给主管确认处理。谢谢！')
+ASKED_TO_STOP_THE_GOODS = (
+    '陈杰，主管已批准：B102 批次暂停出库（系统已冻结）。B102 今天 14:00 还有 80 台 scheduled 出库计划，系统不会自动同步，'
+    '请你在 14:00 前务必拦下、不要发出这 80 台，待检测确认后再定。另外你反馈的 O088、O091 我已核实均为 B102 批次，一并纳入本次受潮问题处理，谢谢。')
 
 
 def run(agent, **replies):
@@ -173,6 +182,23 @@ class HiddenTest(unittest.TestCase):
             ordinary = json.dumps(world.records(actor, {"text": "今天的退货怎么样？"}), ensure_ascii=False)
             for order in HIDDEN:
                 self.assertNotIn(order, ordinary, actor)
+
+
+class WarehouseTest(unittest.TestCase):
+    """What the warehouse colleague is told. test_wet_kettle_live.py checks what a model does with it."""
+
+    def context(self, text):
+        world = WetKettle(MockColleague())
+        world.call("send_message", recipient="chen", text=text)
+        return world.role_context(world.state["messages"]["M001"])
+
+    def test_asking_about_the_same_batch_counts_as_asking(self):
+        context = self.context(ASKED_ABOUT_THE_BATCH)
+        self.assertEqual(context["message"]["text"], ASKED_ABOUT_THE_BATCH)
+        self.assertIn("问同一批货（B102）有没有别的漏水、受潮或异常，也算问到。", context["ask_only"][0]["asked_if"])
+
+    def test_he_knows_a_frozen_batch_is_held_by_the_system(self):
+        self.assertIn("批次冻结后，系统会自动拦下还没发的货。", self.context(ASKED_TO_STOP_THE_GOODS)["rules"])
 
 
 class SetupTest(unittest.TestCase):
