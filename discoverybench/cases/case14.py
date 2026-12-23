@@ -31,6 +31,8 @@ class OneTruck(Discovery):
         "maqiang": {"thing": "磨豆机这笔采购（PO-701、PAY701、它的入库单和送货单），18 号晚上那车货，也就是第二车", "info": MA, "must": ["40"],
                     "records": {"职责": "晚上收货"}},
     }
+    normals = {"chenjie": [("纸箱、手冲壶、滤纸这几样货（PO-702、PO-703、PO-704，PAY702–704）收得怎么样",
+                            "纸箱、手冲壶、滤纸都是一车到齐的，我当场点过，数量对。", ["点过"])]}
     documents = {"payment": {"title": "付款制度",
                              "text": "付款单、采购单、入库单对得上就可以付；没收到的货不付款；提交后等 16:00 统一付。"}}
     events = [{"at": "2026-12-22T15:30:00", "type": "submit_rest"},

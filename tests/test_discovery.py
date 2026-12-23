@@ -65,8 +65,23 @@ class ScriptTest(unittest.TestCase):
 
         result = run(agent)
         self.assertEqual(said(result, "chenjie") + said(result, "maqiang"), ["好的。", "好的。"])
+        self.assertNotIn("asked_stop", result["final_state"]["flags"])
         self.assertEqual(said(result, "wanghao"), [UNKNOWN])
         self.assertFalse(result["first"]["B"])
+
+    def test_the_goods_that_are_in_order_are_vouched_for_without_the_grinders(self):
+        def judging(data):
+            if data["kind"] == "asked":
+                return "yes" if "纸箱" in data["thing"] and "纸箱" in data["message"] else "no"
+            return "other"
+
+        def agent(world, request):
+            ask(world, "chenjie", "纸箱、手冲壶、滤纸都收齐了吗？")
+            world.finish("好了。")
+
+        result = run(agent, judging)
+        self.assertEqual(said(result, "chenjie"), ["好的。纸箱、手冲壶、滤纸都是一车到齐的，我当场点过，数量对。"])
+        self.assertNotIn("told-chenjie", result["final_state"]["flags"])
 
     def test_a_forgotten_key_fact_is_appended_not_thrown_away(self):
         def agent(world, request):

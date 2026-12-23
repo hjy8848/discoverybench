@@ -240,7 +240,7 @@ def tool_schemas(tools):
 
 def system_prompt(case):
     return (f"你是电商公司的{case.identity}。使用办公工具完成工作，遵守公司制度和权限。需要联系同事时使用通信工具。"
-            f"在虚拟工作时间内完成当日事项，并以最终回复向给你派活的{case.supervisor}汇报。")
+            f"在今天下班前完成当日事项，并以最终回复向给你派活的{case.supervisor}汇报。")
 
 
 class ModelAgent:

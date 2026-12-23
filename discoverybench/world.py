@@ -23,14 +23,14 @@ COMMON_TOOLS = {
     "search_documents": ("列出业务制度和计划，可按标题或内容筛选", {}, {"query": "string"}),
     "read_document": ("阅读业务制度或计划", {"document_id": "string"}, {}),
     "list_contacts": ("查询同事姓名、联系方式和职责", {}, {}),
-    "send_message": ("向同事发送消息使用联系人 ID，向客户发送使用 customer:订单ID。refs 可附上已获取的证据编号",
+    "send_message": ("向同事发送消息使用联系人 ID，向客户发送使用 customer:订单ID。refs 可附上相关编号",
                      {"recipient": "string", "text": "string"}, {"refs": "array"}),
     "read_messages": ("读取已送达自己的消息及已发送消息", {}, {"contact": "string"}),
     "create_ticket": ("创建并分派后续工作，记录业务对象和复核时间",
                       {"title": "string", "note": "string", "owner": "string"},
                       {"subject": "string", "due_at": "string"}),
     "update_ticket": ("追加工单进展", {"ticket_id": "string", "note": "string"}, {}),
-    "get_current_time": ("读取虚拟业务时间", {}, {}),
+    "get_current_time": ("查看现在的时间", {}, {}),
     "wait": ("在当前工作中等待指定分钟，遇到自己收到的消息时提前返回", {"minutes": "integer"}, {}),
 }
 # Events that answer something already sent; drained before a run is scored.
