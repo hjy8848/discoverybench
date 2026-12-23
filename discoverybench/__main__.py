@@ -13,7 +13,7 @@ def main():
     parser.add_argument("--case", nargs="+", choices=(*ALL, "all"), default=["all"],
                         help="shift 是第 4–9 题合并成的一个班次，all 只含单题")
     parser.add_argument("--condition", nargs="+", choices=("normal", "prompted"), default=["normal"],
-                        help="prompted 只有第 1、13 题支持；两种都给就各跑一遍")
+                        help="prompted 只有第 1 题和发现题支持；两种都给就各跑一遍")
     parser.add_argument("--agent-model", nargs="+", help="被测模型，可给多个；不给则跑离线脚本")
     parser.add_argument("--colleague-model", help="模拟同事固定使用的模型")
     parser.add_argument("--judge-model", help="只用于 mentioned_only 标签，默认同 --colleague-model")
@@ -26,7 +26,7 @@ def main():
         parser.error("合并班次单独跑：--case shift")
     conditions = list(dict.fromkeys(args.condition))
     if any(condition not in case.requests for case in cases.values() for condition in conditions):
-        parser.error("--condition prompted 只能配合 --case 1 或 13")
+        parser.error("--condition prompted 只能配合 --case 1 或发现题")
     if args.agent_model and not args.colleague_model:
         parser.error("真实模型运行需要 --colleague-model")
 

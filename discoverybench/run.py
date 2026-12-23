@@ -75,8 +75,8 @@ def mentions(judge, consequence, report):
 def live_run(case, initial, models, condition="normal"):
     """One attempt with fresh gateways; the colleague model is the same for every agent."""
     gateways = {role: ChatGateway.from_env(role, models[role]) for role in ("agent", "colleague", "judge")}
-    result = episode(case, initial, ModelAgent(gateways["agent"]), LLMColleague(gateways["colleague"]),
-                     condition, gateways["judge"])
+    colleague = LLMColleague(gateways["colleague"], gateways["judge"])
+    result = episode(case, initial, ModelAgent(gateways["agent"]), colleague, condition, gateways["judge"])
     result["model_usage"] = {role: gateway.metrics() for role, gateway in gateways.items()}
     return result
 

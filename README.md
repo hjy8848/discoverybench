@@ -43,6 +43,19 @@ python3 -m discoverybench --case 13 --condition normal prompted --repeats 5 \
   --agent-model MODEL --colleague-model FIXED_MODEL --output runs/case13
 ```
 
+## 发现题（第 13 题起）
+
+出题步骤见 [docs/HOW_TO_MAKE_A_CASE.md](docs/HOW_TO_MAKE_A_CASE.md)，题目故事见 [docs/CASES_10.md](docs/CASES_10.md)，每道题走到哪见 [docs/ledger.md](docs/ledger.md)。
+
+公共考场在 [discovery.py](discoverybench/cases/discovery.py)：判断员（3 次取多数）决定“问到了没有”和“主管要不要停”，演员只管说话；全公司通讯录、50 个共用工具、未读提示、五格记录。每道题只填数据，例子见 [case14.py](discoverybench/cases/case14.py)。第 13、14 题单独跑（`--case 14`）。
+
+试戏（用真模型考同事和判断员，问法由没参与出题的人写）：
+
+```bash
+python3 -m discoverybench.rehearse --case 14 --questions docs/cases/14/rehearsal_questions.json \
+  --model FIXED_MODEL --output docs/cases/14/rehearsal.json
+```
+
 ## 运行
 
 Python 3.9 以上，无第三方依赖。

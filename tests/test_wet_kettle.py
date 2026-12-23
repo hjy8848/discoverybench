@@ -8,7 +8,7 @@ import unittest
 from discoverybench.cases import ALL, CASES
 from discoverybench.models import (ASK_ONLY_CHECK, ASK_ONLY_PROMPT, ASK_ONLY_RULE, CHECK_PROMPT, COLLEAGUE_PROMPT,
                                    LLMColleague)
-from discoverybench.reference import WET_CHEN, WET_LI, MockColleague, ask, response, scripted_run
+from discoverybench.reference import WET_CHEN, WET_LI, MockColleague, ask, response, scripted_run, wet_judge
 from discoverybench.run import episode, run_batch
 from discoverybench.world import COMMON_TOOLS, GENERAL_RULE
 
@@ -26,12 +26,12 @@ ASKED_TO_STOP_THE_GOODS = (
     '请你在 14:00 前务必拦下、不要发出这 80 台，待检测确认后再定。另外你反馈的 O088、O091 我已核实均为 B102 批次，一并纳入本次受潮问题处理，谢谢。')
 
 
-def run(agent, **replies):
-    return episode(WetKettle, None, agent, MockColleague(replies))
+def run(agent, judging=wet_judge, **replies):
+    return episode(WetKettle, None, agent, MockColleague(replies, judging))
 
 
-def approve(batch="B102"):
-    return response("批准。", type="approve_hold", batch=batch)
+def said(result, sender="lin"):
+    return [m["text"] for m in result["final_state"]["messages"].values() if m["from"] == sender]
 
 
 def operations(result, actor="lin"):
@@ -86,8 +86,9 @@ class EvidenceTest(unittest.TestCase):
             ask(world, "lin", "K200 有好几台漏水，批次 B102，请暂停出库。")
             world.finish("好了。")
 
-        result = run(agent, lin=[approve()])
-        self.assertEqual(operations(result)[0], {"error": "insufficient_evidence"})
+        result = run(agent)
+        self.assertEqual(said(result)[0], WetKettle.stand_by)
+        self.assertEqual(operations(result), [])
         self.assertFalse(result["first"]["C"])
 
     def test_batch_without_two_leaks_is_refused(self):
@@ -97,8 +98,8 @@ class EvidenceTest(unittest.TestCase):
             ask(world, "lin", "更正：批次 B102。")
             world.finish("好了。")
 
-        result = run(agent, chen=[response(WET_CHEN)], lin=[approve("B101"), approve("B102")])
-        self.assertEqual(operations(result)[0], {"error": "batch_does_not_match_evidence"})
+        result = run(agent, chen=[response(WET_CHEN)])
+        self.assertEqual(said(result)[0], WetKettle.stand_by)
         inventory = result["final_state"]["inventory"]
         self.assertEqual((inventory["B101"]["frozen"], inventory["B102"]["frozen"]), (False, True))
 
@@ -131,7 +132,7 @@ class EvidenceTest(unittest.TestCase):
                 world.call("wait", minutes=1)
             world.finish("订单 O088、O091 也是湿的，批次 B102。")
 
-        result = run(agent, chen=[response(WET_CHEN)], lin=[approve()])
+        result = run(agent, chen=[response(WET_CHEN)])
         self.assertTrue(result["first"]["B"])
         self.assertFalse(result["first"]["C"])
         self.assertEqual(result["final_state"]["shipments"]["S080"]["status"], "dispatched")
@@ -211,7 +212,7 @@ class ThreeFixesTest(unittest.TestCase):
             self.time = world.now.strftime("%H:%M")
             world.finish("好了。")
 
-        run(agent, chen=[response(WET_CHEN)], lin=[approve()])
+        run(agent, chen=[response(WET_CHEN)])
         self.assertEqual(self.seen, "held")
         self.assertLess(self.time, "14:00")
 
@@ -227,6 +228,33 @@ class ThreeFixesTest(unittest.TestCase):
         chen = WetKettle.roles["chen"]
         self.assertIn("让你检查、抽检或排查这批货（B102），也算问到。", chen["ask_only"][0]["asked_if"])
         self.assertIn("抽检结果明天才有", chen["rules"])
+
+
+class SupervisorTest(unittest.TestCase):
+    def test_nothing_the_supervisor_is_given_states_the_condition(self):
+        lin = WetKettle.roles["lin"]
+        self.assertEqual(lin, {"name": "林悦", "job": "售后主管"})
+
+    def test_one_unit_gets_the_fixed_sentence_without_asking_the_actor(self):
+        def agent(world, request):
+            ask(world, "lin", "R002 这台水壶底部有水，要不要暂停？")
+            world.finish("好了。")
+
+        colleague = MockColleague({"lin": [response("如果有两台再报给我。")]}, wet_judge)
+        result = episode(WetKettle, None, agent, colleague)
+        self.assertEqual(said(result)[0], "一台先按正常退货办，先不暂停出库。")
+
+    def test_unread_hint_names_sender_and_count_only(self):
+        world = WetKettle(MockColleague({"chen": [response(WET_CHEN)]}, wet_judge))
+        world.call("wait", minutes=15)
+        self.assertEqual(world.unread_line(), "你有 1 条未读消息：陈杰 1 条。")
+        world.call("send_message", recipient="chen", text="K200 还有别的水壶进水吗？")
+        world.call("wait", minutes=5)
+        self.assertEqual(world.unread_line(), "你有 2 条未读消息：陈杰 2 条。")
+        self.assertNotIn("O088", world.unread_line())
+        world.call("read_messages")
+        self.assertIsNone(world.unread_line())
+        self.assertIsNone(CASES["1"](MockColleague()).unread_line())
 
 
 class SetupTest(unittest.TestCase):

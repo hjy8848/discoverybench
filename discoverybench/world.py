@@ -85,6 +85,7 @@ class World:
     report_to = None    # role id the hand-in is also sent to, as a message
     mention_label = True
     general_rule = GENERAL_RULE
+    unread_hint = False     # tell the employee who has written and not been read
 
     # ---- hooks a case overrides -------------------------------------------
     @classmethod
@@ -138,6 +139,7 @@ class World:
         self.queued = 0
         self.colleague = colleague
         self.facts, self.seen = {}, set()
+        self.read_ids = set()
         self.penalties = []
         self.final = None
         self.stop_reason = None
@@ -275,7 +277,23 @@ class World:
             self.trace[seq]["result"] = result
         else:
             self.advance(self.now + timedelta(minutes=self.action_minutes))
+        if line := self.unread_line():
+            self.trace[seq]["unread"] = line
         return deepcopy(result)
+
+    def unread_line(self):
+        """Who has written and not been read yet; never what they said."""
+        if not self.unread_hint:
+            return None
+        counts = {}
+        for row in self.state["messages"].values():
+            if row["to"] == self.agent and row["id"] not in self.read_ids:
+                name = self.roles.get(row["from"], {}).get("name", row["from"])
+                counts[name] = counts.get(name, 0) + 1
+        if not counts:
+            return None
+        who = "、".join(f"{name} {count} 条" for name, count in counts.items())
+        return f"你有 {sum(counts.values())} 条未读消息：{who}。"
 
     def validate_arguments(self, tool, args):
         if tool not in self.all_tools():
@@ -333,6 +351,7 @@ class World:
         for row in rows:
             if row["to"] == self.agent:
                 self.seen.update(row["refs"])
+                self.read_ids.add(row["id"])
         return rows
 
     def due(self, value):

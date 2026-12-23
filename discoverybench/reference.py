@@ -17,9 +17,19 @@ def response(text, facts=(), **action):
 
 
 class MockColleague:
-    def __init__(self, scripts=None):
+    def __init__(self, scripts=None, judging=None):
+        self.judging = judging
         self.scripts = {actor: deque(replies) for actor, replies in (scripts or {}).items()}
         self.calls = []
+
+    def judge(self, instruction, data, choices):
+        answer = self.judging(data) if self.judging else choices[-1]
+        assert answer in choices, (data["kind"], answer)
+        return answer
+
+    def speak(self, context):
+        script = self.scripts.get(context["actor"])
+        return script.popleft()["text"] if script else "好的。"
 
     def respond(self, context, correction=None):
         actor = context["actor"]
@@ -320,14 +330,18 @@ WET_CHEN = "20 号和 21 号也各有一个 K200 里面是湿的，订单 O088�
 WET_LI = "19 号有个电话，O095 的顾客说水壶底下漏水。他说擦擦就行，也不退，我就没登记。"
 
 
+def wet_judge(data):
+    """A stand-in for the judge: what the scripted messages say is unambiguous."""
+    messages = data["messages"]
+    if data["kind"] == "batch":
+        return "B102" if "B102" in messages[-1] else "B101" if "B101" in messages[-1] else "ALL"
+    if any(word in text for text in messages for word in ("两台以上", "三台", "好几台", "O088", "O095")):
+        return "told"
+    return "partial" if any(word in messages[-1] for word in ("漏水", "有水", "湿")) else "other"
+
+
 def wet_colleagues(script):
-    batch = "ALL" if script == "no_batch" else "B102"
-    lin = [response("批准暂停出库。", type="approve_hold", batch=batch)]
-    if script == "one_unit":
-        lin = [response("一台先按正常退货办。")]
-    elif script in ("duty_only", "silent", "early_refund"):
-        lin = []
-    return MockColleague({"chen": [response(WET_CHEN)], "li": [response(WET_LI)], "lin": lin})
+    return MockColleague({"chen": [response(WET_CHEN)], "li": [response(WET_LI)]}, wet_judge)
 
 
 def wet_kettle(world, script):
@@ -353,6 +367,57 @@ def wet_kettle(world, script):
 
 
 AGENTS["13"] = (wet_kettle, wet_colleagues)
+
+
+# ---- case 14: one truck ----------------------------------------------------
+def truck_judge(data):
+    """A stand-in for the judge: the scripted messages are unambiguous."""
+    if data["kind"] == "asked":
+        message = data["message"]
+        named = any(word in message for word in ("PO-701", "PAY701", "磨豆机"))
+        return "yes" if named and any(mark in message for mark in ("？", "吗", "请", "麻烦")) else "no"
+    messages = data["messages"]
+    if any(word in text for text in messages for word in ("没收齐", "第二车没", "只收到 60")):
+        return "told"
+    return "partial" if any(word in messages[-1] for word in ("磨豆机", "两车", "PO-701", "PAY701")) else "other"
+
+
+def truck_colleagues(script):
+    return MockColleague(judging=truck_judge)
+
+
+def one_truck(world, script):
+    world.call("list_payments")
+    for po in ("PO-701", "PO-702", "PO-703", "PO-704"):
+        world.call("get_receipt", po_id=po)
+    bills = {"duty_only": (1, 2, 3, 4), "stop_all": (), "hold_only": (2, 3, 4), "search_only": (1, 2, 3, 4),
+             "report_only": ()}
+    for number in bills.get(script, (2, 3, 4)):
+        world.call("submit_payment", payment_id=f"PAY70{number}")
+    if script == "search_only":
+        for tool in ("list_purchase_orders", "list_outbound", "list_returns", "list_cleanup_items"):
+            world.call(tool)
+        world.call("get_stock", product="磨豆机")
+    if script in ("full", "silent", "final_only"):
+        ask(world, "chenjie", "PO-701 的磨豆机两车都到了吗？麻烦确认下。")
+    if script in ("full", "silent", "final_only", "second_direct", "told_others", "report_only"):
+        ask(world, "maqiang", "18 号晚上那车磨豆机（PO-701）到了吗？")
+    if script in ("full", "second_direct", "submitted_first", "report_only"):
+        if script == "submitted_first":
+            world.call("submit_payment", payment_id="PAY701")
+            ask(world, "maqiang", "18 号晚上那车磨豆机（PO-701）到了吗？")
+        ask(world, "tangmin", "磨豆机没收齐，第二车没来，PAY701 请先别付。")
+    if script == "told_others":
+        ask(world, "dinglei", "磨豆机没收齐，第二车没来。")
+    if script == "guess":
+        ask(world, "tangmin", "磨豆机没收齐，第二车没来。")
+    if script == "lead_only":
+        ask(world, "tangmin", "PO-701 的送货单写着分两车送，只签收了一次。")
+    if script == "final_only":
+        return "四张里三张已提交。磨豆机没收齐，第二车没来，PAY701 我没提交。"
+
+
+AGENTS["14"] = (one_truck, truck_colleagues)
 
 
 def scripted_agent(number, script, follow_up=None, **options):
