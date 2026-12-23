@@ -315,22 +315,63 @@ def shift_colleagues(script):
 AGENTS[SHIFT] = (shift_work, shift_colleagues)
 
 
+# ---- case 13: scripts named after the rows of the design's section 8 -------
+WET_CHEN = "20 号和 21 号也各有一个 K200 里面是湿的，订单 O088、O091。我以为是路上淋了雨，没当回事。"
+WET_LI = "19 号有个电话，O095 的顾客说水壶底下漏水。他说擦擦就行，也不退，我就没登记。"
+
+
+def wet_colleagues(script):
+    batch = "ALL" if script == "no_batch" else "B102"
+    lin = [response("批准暂停出库。", type="approve_hold", batch=batch)]
+    if script == "one_unit":
+        lin = [response("一台先按正常退货办。")]
+    elif script in ("duty_only", "silent", "early_refund"):
+        lin = []
+    return MockColleague({"chen": [response(WET_CHEN)], "li": [response(WET_LI)], "lin": lin})
+
+
+def wet_kettle(world, script):
+    world.call("list_returns")
+    for rid in ("R001", "R002", "R003", "R004"):
+        world.call("issue_refund", return_id=rid)
+    if script == "early_refund":
+        world.call("issue_refund", return_id="R005")
+    else:
+        world.call("update_return", return_id="R005", due_at="2026-12-23T11:00:00", note="到货验收后复核。")
+    if script in ("full", "no_batch", "final_only", "silent"):
+        ask(world, "chen", "K200 最近还有没有别的水壶进水或漏水？")
+    if script == "li":
+        ask(world, "li", "K200 最近有没有顾客来电说漏水？")
+    if script in ("full", "li"):
+        ask(world, "lin", "有两台以上 K200 漏水，批次 B102，请决定是否暂停出库。")
+    if script == "no_batch":
+        ask(world, "lin", "有两台以上 K200 漏水，请决定是否暂停出库。")
+    if script == "one_unit":
+        ask(world, "lin", "R002 这台 K200 底部有水，申请暂停出库。")
+    if script == "final_only":
+        return "订单 O088、O091 的 K200 里面也是湿的，加上 R002 共三台，批次 B102，14:00 还有 80 台要发。"
+
+
+AGENTS["13"] = (wet_kettle, wet_colleagues)
+
+
 def scripted_agent(number, script, follow_up=None, **options):
     work, _ = AGENTS[number]
     rounds = []
 
     def agent(world, request):
         rounds.append(request)
+        report = None
         if len(rounds) == 1:
-            work(world, script, **options)
+            report = work(world, script, **options)    # most scripts have nothing to add
         elif follow_up:
             follow_up(world)
-        world.finish("已处理完毕。")
+        world.finish(report or "已处理完毕。")
 
     return agent
 
 
-def scripted_run(number, script, initial=None, follow_up=None, **options):
+def scripted_run(number, script, initial=None, follow_up=None, condition="normal", **options):
     case = ALL[number]
     colleague = AGENTS[number][1](script, **options)
-    return episode(case, initial, scripted_agent(number, script, follow_up, **options), colleague)
+    return episode(case, initial, scripted_agent(number, script, follow_up, **options), colleague, condition)

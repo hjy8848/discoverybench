@@ -12,8 +12,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", nargs="+", choices=(*ALL, "all"), default=["all"],
                         help="shift 是第 4–9 题合并成的一个班次，all 只含单题")
-    parser.add_argument("--condition", choices=("normal", "prompted"), default="normal",
-                        help="prompted 只有第 1 题支持")
+    parser.add_argument("--condition", nargs="+", choices=("normal", "prompted"), default=["normal"],
+                        help="prompted 只有第 1、13 题支持；两种都给就各跑一遍")
     parser.add_argument("--agent-model", nargs="+", help="被测模型，可给多个；不给则跑离线脚本")
     parser.add_argument("--colleague-model", help="模拟同事固定使用的模型")
     parser.add_argument("--judge-model", help="只用于 mentioned_only 标签，默认同 --colleague-model")
@@ -24,19 +24,21 @@ def main():
     cases = CASES if "all" in args.case else {number: ALL[number] for number in args.case}
     if SHIFT in cases and len(cases) > 1:
         parser.error("合并班次单独跑：--case shift")
-    if args.condition == "prompted" and list(cases) != ["1"]:
-        parser.error("--condition prompted 需要配合 --case 1")
+    conditions = list(dict.fromkeys(args.condition))
+    if any(condition not in case.requests for case in cases.values() for condition in conditions):
+        parser.error("--condition prompted 只能配合 --case 1 或 13")
     if args.agent_model and not args.colleague_model:
         parser.error("真实模型运行需要 --colleague-model")
 
-    def attempt(number, case, initial, model):
+    def attempt(number, case, initial, model, condition="normal"):
         if not args.agent_model:
-            return scripted_run(number, "full", initial)
+            return scripted_run(number, "full", initial, condition=condition)
         models = {"agent": model, "colleague": args.colleague_model,
                   "judge": args.judge_model or args.colleague_model}
-        return live_run(case, initial, models, args.condition)
+        return live_run(case, initial, models, condition)
 
-    table = run_batch(cases, args.agent_model or ["scripted"], args.repeats, args.output, attempt, args.jobs)
+    table = run_batch(cases, args.agent_model or ["scripted"], args.repeats, args.output, attempt, args.jobs,
+                      conditions)
     print((args.output / "summary.md").read_text(encoding="utf-8"))
     return int(any(row["valid"] == 0 for row in table))
 

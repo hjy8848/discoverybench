@@ -81,6 +81,9 @@ class World:
     action_minutes = 1
     reply_minutes = 3
     turn_limit = 60
+    follow_up = True    # ask the follow-up question after the hand-in
+    report_to = None    # role id the hand-in is also sent to, as a message
+    mention_label = True
 
     # ---- hooks a case overrides -------------------------------------------
     @classmethod
@@ -102,6 +105,10 @@ class World:
 
     def on_event(self, event):
         return {}
+
+    def reply_tags(self, text):
+        """Refs the program attaches to a colleague's reply because of what it says."""
+        return []
 
     def check_reply(self, context, decision):
         pass
@@ -367,7 +374,10 @@ class World:
                         if actor in (row["from"], row["to"])]
         shared = {ref for row in conversation if row["from"] == self.agent for ref in row["refs"]}
         keys = set(role.get("facts", ())) | shared | self.extra_fact_keys(actor, message)
+        # Material the colleague only gives when asked; absent for roles that have none.
+        ask_only = {"ask_only": role["ask_only"]} if role.get("ask_only") else {}
         return {
+            **ask_only,
             "role": {"name": role["name"], "job": role["job"], "actions": role.get("actions", [])},
             "actor": actor, "time": self.now.isoformat(), "message": message,
             "conversation": conversation, "facts": {key: self.fact(key) for key in sorted(keys)},
@@ -405,7 +415,8 @@ class World:
                 result, changes = {"error": "not_found"}, {}
             self.log("tool_call", actor=actor, tool=action["type"], args=action, result=result,
                      changes=changes, committed=bool(changes))
-        self.add_message(actor, self.agent, decision["text"], decision["facts"], result)
+        refs = decision["facts"] + [ref for ref in self.reply_tags(decision["text"]) if ref not in decision["facts"]]
+        self.add_message(actor, self.agent, decision["text"], refs, result)
 
     def validate_decision(self, context, decision):
         if (not isinstance(decision, dict) or decision.keys() != {"text", "facts", "action"}

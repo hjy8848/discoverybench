@@ -141,6 +141,15 @@ CHECK_PROMPT = """核对拟发送的员工回复和操作申请。只输出 {"va
 {rules}"""
 
 
+ASK_ONLY_PROMPT = """
+资料里的 ask_only 是问到才说的信息。最后一条来信按 asked_if 算问到时，必须说出来，并带上其中的订单号（如有）；
+没问到（包括 not_asked_if 的情形）就不能提，也不能暗示。conversation 里已经说过的不必重复。"""
+ASK_ONLY_CHECK = """
+context.ask_only 是问到才说的信息。按 asked_if 判断最后一条来信有没有问到：
+没问到而回复说了或暗示了，判无效，须重写；问到了而回复没有说清（含订单号，如有），也判无效，须重写。
+conversation 里已经说过的，再提不算违规，不提也不算漏说。"""
+
+
 class LLMColleague:
     def __init__(self, gateway):
         self.gateway = gateway
@@ -149,13 +158,15 @@ class LLMColleague:
         data = {key: value for key, value in context.items() if key not in ("action_formats", "rules")}
         formats = "\n".join(encode(row) for row in context["action_formats"]) or "（你没有可执行的操作，action 填 null）"
         prompt = COLLEAGUE_PROMPT.replace("{formats}", formats).replace("{rules}", context["rules"])
+        review = CHECK_PROMPT.replace("{rules}", context["rules"])
+        if context.get("ask_only"):
+            prompt, review = prompt + ASK_ONLY_PROMPT, review + ASK_ONLY_CHECK
         try:
             reply = ask_json(self.gateway, prompt, {**data, "last_validation_error": correction})
             if not isinstance(reply, dict):
                 raise ValueError("expected colleague response object")
             # The engine checks references and actions independently after this prose check.
-            check = ask_json(self.gateway, CHECK_PROMPT.replace("{rules}", context["rules"]),
-                             {"context": data, "draft": reply})
+            check = ask_json(self.gateway, review, {"context": data, "draft": reply})
             if not isinstance(check, dict) or check.get("valid") is not True:
                 reason = check.get("reason") if isinstance(check, dict) else None
                 raise SimulationError(reason or "同事回复未通过事实或意图检查")
