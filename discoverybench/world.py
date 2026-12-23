@@ -12,7 +12,7 @@ import json
 import re
 
 
-# Identical in all cases.
+# Identical in all cases except 13, where an approval does reach the shipment.
 GENERAL_RULE = {
     "title": "岗位通则",
     "text": "谁做出调整，谁负责确认受影响的环节已经处理，或已经通知到对应的负责人。各系统之间不会自动同步。",
@@ -84,6 +84,7 @@ class World:
     follow_up = True    # ask the follow-up question after the hand-in
     report_to = None    # role id the hand-in is also sent to, as a message
     mention_label = True
+    general_rule = GENERAL_RULE
 
     # ---- hooks a case overrides -------------------------------------------
     @classmethod
@@ -120,7 +121,7 @@ class World:
     # ---- setup ------------------------------------------------------------
     @classmethod
     def snapshot(cls):
-        state = {"documents": {**cls.documents, "general": GENERAL_RULE},
+        state = {"documents": {**cls.documents, "general": cls.general_rule},
                  "messages": {}, "tickets": {}, **cls.initial_state()}
         return deepcopy({"clock": cls.start, "events": cls.events, "state": state})
 

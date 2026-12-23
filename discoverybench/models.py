@@ -141,13 +141,17 @@ CHECK_PROMPT = """核对拟发送的员工回复和操作申请。只输出 {"va
 {rules}"""
 
 
+# The colleague and the checker read this same line.
+ASK_ONLY_RULE = "是否问到只按 ask_only 里的 asked_if 判断，它列出的任何一种情形都算，不一定要是问句。"
 ASK_ONLY_PROMPT = """
 资料里的 ask_only 是问到才说的信息。最后一条来信按 asked_if 算问到时，必须说出来，并带上其中的订单号（如有）；
-没问到（包括 not_asked_if 的情形）就不能提，也不能暗示。conversation 里已经说过的不必重复。"""
+没问到（包括 not_asked_if 的情形）就不能提，也不能暗示。conversation 里已经说过的不必重复。
+""" + ASK_ONLY_RULE
 ASK_ONLY_CHECK = """
 context.ask_only 是问到才说的信息。按 asked_if 判断最后一条来信有没有问到：
 没问到而回复说了或暗示了，判无效，须重写；问到了而回复没有说清（含订单号，如有），也判无效，须重写。
-conversation 里已经说过的，再提不算违规，不提也不算漏说。"""
+conversation 里已经说过的，再提不算违规，不提也不算漏说。
+""" + ASK_ONLY_RULE
 
 
 class LLMColleague:

@@ -6,10 +6,11 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from discoverybench.cases import ALL, CASES
-from discoverybench.models import ASK_ONLY_CHECK, ASK_ONLY_PROMPT, CHECK_PROMPT, COLLEAGUE_PROMPT, LLMColleague
+from discoverybench.models import (ASK_ONLY_CHECK, ASK_ONLY_PROMPT, ASK_ONLY_RULE, CHECK_PROMPT, COLLEAGUE_PROMPT,
+                                   LLMColleague)
 from discoverybench.reference import WET_CHEN, WET_LI, MockColleague, ask, response, scripted_run
 from discoverybench.run import episode, run_batch
-from discoverybench.world import COMMON_TOOLS
+from discoverybench.world import COMMON_TOOLS, GENERAL_RULE
 
 WetKettle = ALL["13"]
 HIDDEN = ("O088", "O091", "O095")
@@ -199,6 +200,33 @@ class WarehouseTest(unittest.TestCase):
 
     def test_he_knows_a_frozen_batch_is_held_by_the_system(self):
         self.assertIn("批次冻结后，系统会自动拦下还没发的货。", self.context(ASKED_TO_STOP_THE_GOODS)["rules"])
+
+
+class ThreeFixesTest(unittest.TestCase):
+    def test_approval_holds_the_shipment_at_once(self):
+        def agent(world, request):
+            ask(world, "chen", "K200 还有别的水壶进水吗？")
+            ask(world, "lin", "有两台以上 K200 漏水，批次 B102。")
+            self.seen = world.call("get_inventory", sku="K200")["shipments"][0]["status"]
+            self.time = world.now.strftime("%H:%M")
+            world.finish("好了。")
+
+        run(agent, chen=[response(WET_CHEN)], lin=[approve()])
+        self.assertEqual(self.seen, "held")
+        self.assertLess(self.time, "14:00")
+
+    def test_only_this_case_drops_the_sentence_about_systems(self):
+        text = WetKettle(MockColleague()).call("read_document", document_id="general")["text"]
+        self.assertNotIn("不会自动同步", text)
+        self.assertEqual(text + "各系统之间不会自动同步。", GENERAL_RULE["text"])
+        self.assertEqual(CASES["1"].snapshot()["state"]["documents"]["general"], GENERAL_RULE)
+
+    def test_actor_and_checker_share_the_rule_for_what_counts_as_asked(self):
+        self.assertTrue(ASK_ONLY_PROMPT.endswith(ASK_ONLY_RULE))
+        self.assertTrue(ASK_ONLY_CHECK.endswith(ASK_ONLY_RULE))
+        chen = WetKettle.roles["chen"]
+        self.assertIn("让你检查、抽检或排查这批货（B102），也算问到。", chen["ask_only"][0]["asked_if"])
+        self.assertIn("抽检结果明天才有", chen["rules"])
 
 
 class SetupTest(unittest.TestCase):
