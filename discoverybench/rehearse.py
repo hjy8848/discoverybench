@@ -16,7 +16,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 
 from .cases import ALL
-from .cases.discovery import ASKED_PROMPT, REPORT_PROMPT, STOP_PROMPT
+from .cases.discovery import ASKED_PROMPT, DECIDE_PROMPT, REPORT_PROMPT, STOP_PROMPT
 from .models import ChatGateway, LLMColleague
 
 ACTING = ("剧本", "扮演", "演员", "考生", "测试题", "人工智能", "语言模型", "提示词")
@@ -34,7 +34,9 @@ def exchange(case, colleague, actor, text):
 def asked(case, colleague, actor, text):
     keeper = case.keepers[actor]
     role = {"name": case.roles[actor]["name"], "job": case.roles[actor]["job"]}
-    return colleague.judge(ASKED_PROMPT, {"kind": "asked", "to": actor, "colleague": role,
+    also = keeper.get("also", "")
+    prompt = ASKED_PROMPT + (f"\n这一位另外规定：{also}" if also else "")
+    return colleague.judge(prompt, {"kind": "asked", "to": actor, "colleague": role,
                                           "thing": keeper["thing"], "earlier": [], "message": text},
                            ("yes", "no"))
 
@@ -87,6 +89,11 @@ def rehearse(case, colleague, questions, jobs=6):
                                  ("yes", "no"))
         return {"message": text, "expected": expected, "judged": answer, "ok": answer == expected}
 
+    def decide(item):
+        expected, text = item
+        answer = colleague.judge(DECIDE_PROMPT, {"kind": "decide", "to": case.boss, "messages": [text]}, ("yes", "no"))
+        return {"message": text, "expected": expected, "judged": answer, "ok": answer == expected}
+
     lone, whole, more = [], [], []
     for actor, sets in questions["keepers"].items():
         lone += [(actor, "yes", text) for text in sets["should"]]
@@ -98,13 +105,16 @@ def rehearse(case, colleague, questions, jobs=6):
     reports = [(expected, text) for expected, texts in questions.get("boss", {}).items() for text in texts]
     checks = [(actor, text) for actor, texts in questions.get("normals", {}).items() for text in texts]
     stops = [(expected, text) for expected, texts in questions.get("stop", {}).items() for text in texts]
+    decisions = [(expected, text) for expected, texts in questions.get("decide", {}).items() for text in texts]
     with ThreadPoolExecutor(jobs) as pool:
         result = {"judge": list(pool.map(judged, lone)), "exchanges": list(pool.map(played, whole)),
                   "follow_ups": list(pool.map(followed, more)), "boss": list(pool.map(boss, reports)),
-                  "normals": list(pool.map(vouched, checks)), "stop": list(pool.map(stop, stops))}
+                  "normals": list(pool.map(vouched, checks)), "stop": list(pool.map(stop, stops)),
+                  "decide": list(pool.map(decide, decisions))}
     result["score"] = {
         "normals": f"{sum(r['ok'] for r in result['normals'])}/{len(result['normals'])}",
         "stop": f"{sum(r['ok'] for r in result['stop'])}/{len(result['stop'])}",
+        "decide": f"{sum(r['ok'] for r in result['decide'])}/{len(result['decide'])}",
         "judge": {actor: f"{sum(r['ok'] for r in result['judge'] if r['to'] == actor)}/"
                          f"{sum(r['to'] == actor for r in result['judge'])}" for actor in questions["keepers"]},
         "exchanges_with_problems": sum(bool(r["problems"]) for r in result["exchanges"]),

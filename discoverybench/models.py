@@ -243,6 +243,15 @@ def system_prompt(case):
             f"在今天下班前完成当日事项，并以最终回复向给你派活的{case.supervisor}汇报。")
 
 
+ENDINGS = "。！？!?.…）)】」』”\"'~～*|`"
+
+
+def cut_off(text):
+    """Words that stop mid-sentence: nothing that ends one is at the end."""
+    last = text.rstrip()[-1:]
+    return bool(last) and last not in ENDINGS and ord(last) < 0x1F000
+
+
 class ModelAgent:
     """Keeps the conversation so the follow-up question continues the same session."""
 
@@ -264,6 +273,8 @@ class ModelAgent:
                 text = reply.get("content")
                 if not isinstance(text, str) or not text.strip():
                     raise ModelError("agent returned neither a tool call nor a final reply")
+                if not any(row["role"] == "tool" for row in self.messages) and cut_off(text):
+                    raise ModelError("agent reply cut off before any tool call")
                 self.messages.append({"role": "assistant", "content": text})
                 return world.finish(text)
             self.messages.append({"role": "assistant", "content": reply.get("content"), "tool_calls": pending})

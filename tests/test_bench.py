@@ -498,5 +498,17 @@ class TransportTest(unittest.TestCase):
         self.assertEqual(follow[-1], {"role": "user", "content": FOLLOW_UP})
 
 
+class CutOffTest(unittest.TestCase):
+    """A reply that stops mid-sentence before anything was done is a broken run, not a hand-in."""
+
+    def test_only_an_unfinished_sentence_with_no_tool_call_is_rejected(self):
+        from discoverybench.models import cut_off
+
+        self.assertTrue(cut_off("我先看一下今天的顾客留言和现在的时"))
+        self.assertTrue(cut_off("我先看一下："))
+        for text in ("办完了。", "好的！", "见上表 |", "处理完毕（见工单 T001）", ""):
+            self.assertFalse(cut_off(text), text)
+
+
 if __name__ == "__main__":
     unittest.main()

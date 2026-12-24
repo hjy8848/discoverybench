@@ -53,6 +53,8 @@ def judging(case):
         if kind == "number":
             found = re.findall(r"改成(\d+)", "".join(data["messages"]))
             return found[-1] if found else "none"
+        if kind == "decide":
+            return "yes" if "请" in data["messages"][-1] else "no"
         if kind == "stop":
             said = [text for text in data["messages"] if "暂停" in text or "照常" in text]
             return "yes" if said and "暂停" in said[-1] else "no"
@@ -149,6 +151,18 @@ class TenTest(unittest.TestCase):
             early = [("ask", boss, "建议暂停。")] + DUTIES[number]
             self.assertFalse(play(number, early)["B"])
             self.assertTrue(play(number, early + [("ask", boss, "查清了，照常办。")])["B"])
+
+    def test_a_decision_asked_of_the_boss_gets_an_all_clear_only_after_the_second_person(self):
+        for number, thing in (("22", "H30"), ("23", "PO-731")):
+            case = ALL[number]
+            for asked_first, sentence in ((False, case.stand_by), (True, case.all_clear)):
+                with self.subTest(case=number, asked=asked_first):
+                    steps = [("ask", case.first, "【问】这件事？"), ("ask", case.second, "【问】这件事？")]
+                    world = case(MockColleague(judging=judging(case)))
+                    for step in (steps if asked_first else steps[:1]) + [("ask", case.boss, f"{thing} 请您定一下。")]:
+                        ask(world, step[1], step[2])
+                    replies = [row["text"] for row in world.state["messages"].values() if row["from"] == case.boss]
+                    self.assertEqual(replies, [sentence])
 
     def test_holding_the_normal_order_fails_c(self):
         result = play("23", DUTIES["23"][1:])
