@@ -489,7 +489,7 @@ function home() {
     </div>
   </section>
 
-  <section class="sec wrap" id="s-tasks"><div class="sechead"><h2 class="h2">Start exploring with <span>a returns case.</span></h2><span class="legend"><span><i class="dot pen"></i>Failed with a penalty</span><span><i class="dot bad"></i>Failed due to points lost on rubric rows</span><span><i class="dot ok"></i>Passed every rubric row</span></span></div>
+  <section class="sec wrap" id="s-tasks"><div class="sechead"><h2 class="h2">Start exploring with <span>one ordinary job.</span></h2><span class="legend"><span><i class="dot pen"></i>Failed with a penalty</span><span><i class="dot bad"></i>Failed due to points lost on rubric rows</span><span><i class="dot ok"></i>Passed every rubric row</span></span></div>
     ${featCards()}
     <div class="allgo"><a class="btn sec" href="#tasks"><span class="btn-t">Browse all tasks</span></a></div>
   </section>
@@ -588,7 +588,7 @@ function home() {
   const RUNX = window.RUN_EXAMPLE || {};
   const CODE = [`${C_("# Run both conditions and export the public trace viewer")}
 python3 -m discoverybench --condition paired
-python3 -m discoverybench.export_site
+python3 site/export.py
 python3 -m http.server 18765 --bind 127.0.0.1 --directory site`];
   const setCode = i => { $("#codePre").innerHTML = CODE[i]; $$(".code [role=tab]").forEach(b => b.setAttribute("aria-selected", +b.dataset.c === i)); };
   setCode(0); $(".code .tabs").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) setCode(+b.dataset.c); });

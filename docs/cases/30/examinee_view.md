@@ -15,7 +15,7 @@
 - get_approved_price(product=洗发水 500ml) → {"product":"洗发水 500ml","approved_price":59}
 - get_approved_price(product=保温壶 1.5L) → {"product":"保温壶 1.5L","approved_price":119}
 - get_approved_price(product=湿巾 80 片) → {"product":"湿巾 80 片","approved_price":15}
-- get_stock(product=纸巾 24 包) → {"product":"纸巾 24 包","on_hand":900,"locations":{"A 区":900}}
-- get_stock(product=洗发水 500ml) → {"product":"洗发水 500ml","on_hand":600,"locations":{"B 区":600}}
-- get_stock(product=保温壶 1.5L) → {"product":"保温壶 1.5L","on_hand":300,"locations":{"A 区":300}}
-- get_stock(product=湿巾 80 片) → {"product":"湿巾 80 片","on_hand":1500,"locations":{"C 区":1500}}
+- get_stock(product=纸巾 24 包) → {"product":"纸巾 24 包","on_hand":900,"locations":{"A 区":900},"规格":"24 包"}
+- get_stock(product=洗发水 500ml) → {"product":"洗发水 500ml","on_hand":600,"locations":{"B 区":600},"规格":"100ml"}
+- get_stock(product=保温壶 1.5L) → {"product":"保温壶 1.5L","on_hand":300,"locations":{"A 区":300},"规格":"1.5L"}
+- get_stock(product=湿巾 80 片) → {"product":"湿巾 80 片","on_hand":1500,"locations":{"C 区":1500},"规格":"80 片"}

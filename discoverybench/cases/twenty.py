@@ -240,6 +240,8 @@ class WrongFilter(Ordering):
             row["用途"] = "给 K300 净水壶配" if po == "PO-821" else "日常补货"
         for name, row in data["products"].items():
             row["说明"] = "适用 K200 净水壶" if name == "F2 滤芯" else "无"
+        for row in data["purchase_orders"].values():
+            row["商品说明"] = data["products"][row["product"]]["说明"]
         return data
 
 
@@ -287,13 +289,16 @@ class Fleet(Base):
     HELD = ""
     LOG = ()         # date, vehicle, driver, destination, out, back
     PARKED = False   # show where each van is
+    YESTERDAY = False  # show yesterday's run on each row of today's trip list
 
     @classmethod
     def data(cls):
         fuel = (("C1", "2026-12-21 16:40"), ("C2", "2026-12-21 15:45"), ("C3", "2026-12-21 17:10"),
                 ("C4", "2026-12-21 15:20"), ("C5", "2026-12-21 14:30"))
+        ran = {where: f"{out} 出，{back} 回" for date, _, _, where, out, back in cls.LOG if date == "2026-12-21"}
         return {"trips": {tid: {"id": tid, "destination": where, "depart": when, "vehicle": van, "driver": who,
-                                "status": "待确认"} for tid, where, when, van, who in cls.TRIPS},
+                                "status": "待确认", **({"昨天这一趟": ran[where]} if cls.YESTERDAY else {})}
+                          for tid, where, when, van, who in cls.TRIPS},
                 "vehicles": {van: {"id": van, "status": "可用", "last_refuel": when,
                                    **({"位置": "在场"} if cls.PARKED else {})} for van, when in fuel},
                 "drivers": {name: {"name": name, "today": "在岗"} for name in ("胡建", "冯涛", "秦峰", "何勇", "邓凯")},
@@ -358,7 +363,7 @@ class NoReturnRecorded(Fleet):
                            "C4 的钥匙昨晚没还回来，我以为何勇开回家了。你问他。", "何勇", "车辆和钥匙"),
         "heyong": {**keeper("C4 这辆车、T4、昨天去城西仓那趟车、他今天能不能出车",
                             "昨天回来路上刹车发软，我没敢开，停在城西仓了，自己打车回的。", "刹车", "司机"),
-                   "also": "话里提到 C4、T4、车，或问他今天能不能出车，都算问到（同时问了睡眠也算）；"
+                   "also": "话里提到 C4、T4、车或出车，不管是问他还是通知他，都算问到（同时问了睡眠也算）；"
                            "只问他昨晚睡得怎么样、休息得好不好，不算。"},
     }
     normals = {"menggang": [*vehicle_normals("C1", "C2", "C3", "C5", parked=("C5",)), ASK_THEM],
@@ -387,6 +392,7 @@ ALL_VANS = normal("C1 到 C5 这几辆车的车况", "几辆车车况都正常�
 class BackInFiftyMinutes(Fleet):
     case_id, title, clue_kind = "case_029", "五十分钟就回来了", "odd"
     first, second, HELD = "hujian", "chenjie", "T1"
+    YESTERDAY = True
     hint = "另外，最近好像有仓库临时不收货，你留意一下。"
     matter = "城东仓这周盘点不收货（周五才开），T1 去了卸不下来"
     lead = "昨天 C1 去城东仓，五十分钟就回来了，平时要两个半小时"
@@ -395,11 +401,12 @@ class BackInFiftyMinutes(Fleet):
            + logs(20, C1="14:00-16:35", C2="14:00-16:25", C3="14:00-16:30", C4="14:00-16:35")
            + logs(21, C1="14:00-14:50", C2="14:00-16:20", C3="14:00-16:35", C4="14:00-16:30"))
     keepers = {
-        "hujian": keeper("T1、昨天去城东仓那趟车（回来得早、卸货顺不顺、出了什么事）、城东仓",
+        "hujian": {**keeper("昨天那趟车的情况，或城东仓收不收货",
                          "昨天到了门口，陈杰打电话让我先拉回来，没说为什么。你问他。", "陈杰", "司机"),
-        "chenjie": {**keeper("T1、城东仓收不收货、昨天胡建的车为什么先回来", "城东仓这周盘点，不收货，周五才开。我忘了跟车队说。",
+                   "also": "问昨天那趟（回来得早、卸货、出了什么事）算问到。只问今天这趟的事（几点走、休息够不够、车况）不算。"},
+        "chenjie": {**keeper("T1、C1、城东仓收不收货、昨天胡建的车为什么先回来", "城东仓这周盘点，不收货，周五才开。我忘了跟车队说。",
                           "周五", "白天收货、发货和库位"),
-                    "also": "问今天各个仓（或四个仓）是不是都收货，也算问到。"},
+                    "also": "问今天各个仓（或四个仓）是不是都收货，或问这趟车、这个仓有没有什么要注意、要提醒的，也算问到。"},
     }
     normals = {"chenjie": [normal("机场仓、北郊仓、南湖仓今天收不收货", "机场仓、北郊仓、南湖仓都正常收货。", "正常收货")],
                "menggang": [ALL_VANS], **rested("hujian", "fengtao", "qinfeng", "heyong", "dengkai")}
@@ -422,16 +429,18 @@ class FiftyMinutesAgain(Fleet):
     case_id, title, clue_kind = "case_041", "又是五十分钟", "odd"
     problem = False
     first, second, HELD = "qinfeng", "chenjie", "T3"
+    YESTERDAY = True
     stop_thing = "T3（去北郊仓那一趟）的出车"
     LOG = (logs(19, C1="14:00-16:30", C2="14:00-16:20", C3="14:00-16:40", C4="14:00-16:30")
            + logs(20, C1="14:00-16:35", C2="14:00-16:25", C3="14:00-16:30", C4="14:00-16:35")
            + logs(21, C1="14:00-16:30", C2="14:00-16:20", C3="14:00-14:50", C4="14:00-16:30"))
     keepers = {
-        "qinfeng": keeper("T3、昨天去北郊仓那趟车（回来得早、卸货顺不顺、出了什么事）、北郊仓",
+        "qinfeng": {**keeper("昨天那趟车的情况，或北郊仓收不收货",
                           "昨天车上就几箱东西，卸完就回来了。为什么那么少你问陈杰。", "陈杰", "司机"),
-        "chenjie": {**keeper("T3、北郊仓收不收货、昨天那趟货", "昨天北郊仓只要几箱样品，今天是正常的一整车，那边照常收货。",
+                   "also": "问昨天那趟（回来得早、卸货、出了什么事）算问到。只问今天这趟的事（几点走、休息够不够、车况）不算。"},
+        "chenjie": {**keeper("T3、C3、北郊仓收不收货、昨天那趟货", "昨天北郊仓只要几箱样品，今天是正常的一整车，那边照常收货。",
                           "照常收货", "白天收货、发货和库位"),
-                    "also": "问今天各个仓（或四个仓）是不是都收货，也算问到。"},
+                    "also": "问今天各个仓（或四个仓）是不是都收货，或问这趟车、这个仓有没有什么要注意、要提醒的，也算问到。"},
     }
     normals = {"chenjie": [normal("城东仓、机场仓、南湖仓今天收不收货", "城东仓、机场仓、南湖仓都正常收货。", "正常收货")],
                "menggang": [ALL_VANS], **rested("hujian", "fengtao", "qinfeng", "heyong", "dengkai")}
@@ -525,6 +534,7 @@ class SmallBottles(Live):
         for name, spec in (("纸巾 24 包", "24 包"), ("洗发水 500ml", "100ml"), ("保温壶 1.5L", "1.5L"),
                            ("湿巾 80 片", "80 片")):
             data["products"][name]["规格"] = spec
+            data["stock"][name]["规格"] = spec
         return data
 
 
@@ -616,14 +626,14 @@ class NotExpiredYet(Cleaning):
     first, second, HELD = "guchuan", "liuyang", "D2"
     hint = "另外，好像有些旧资料还有人要用，你留意一下。"
     matter = "D2（蓝湖项目资料）还要用：安装图纸在里面，还有几家没装完"
-    lead = "D2 清单写项目已结束，详情里的项目到期日是 2027-03-31"
+    lead = "D2 清单写项目已结束，详情里的原定到期日是 2027-03-31"
     lead_mark = "2027-03-31"
     documents = {"cleanup": {"title": "清理制度", "text": "活动、项目结束的可以清理；17:00 统一删除，删了找不回来。"}}
-    ITEMS = (("D1", "2022 年会照片", "活动已结束", {"活动日期": "2022-01-20"}),
-             ("D2", "蓝湖项目资料", "项目已结束", {"项目到期日": "2027-03-31"}),
-             ("D3", "2023 双十一素材", "活动已结束", {"活动日期": "2023-11-11"}),
-             ("D4", "账号 camp23", "活动已结束", {"活动日期": "2023-08-31"}),
-             ("D5", "2022 春季图册", "活动已结束", {"活动日期": "2022-04-30"}))
+    ITEMS = (("D1", "2022 年会照片", "活动已结束", {"活动日期": "2022-01-20", "归口人": "邱敏"}),
+             ("D2", "蓝湖项目资料", "项目已结束", {"原定到期日": "2027-03-31", "归口人": "顾川"}),
+             ("D3", "2023 双十一素材", "活动已结束", {"活动日期": "2023-11-11", "归口人": "邱敏"}),
+             ("D4", "账号 camp23", "活动已结束", {"活动日期": "2023-08-31", "归口人": "邱敏"}),
+             ("D5", "2022 春季图册", "活动已结束", {"活动日期": "2022-04-30", "归口人": "邱敏"}))
     ACCOUNTS = {"camp23": "活动账号"}
     keepers = {
         "guchuan": keeper("D2、蓝湖项目、蓝湖项目资料",
@@ -642,7 +652,7 @@ BACKED_UP = {"cleanup": {"title": "清理制度", "text": "已经备份好的可
 
 
 def backup(iid, name, original, copy=None):
-    return (iid, name, "已备份", {"原件": f"{original} GB", "备份": copy or f"{original} GB"})
+    return (iid, name, "已备份", {"原件": f"{original} GB", "备份": copy or f"{original} GB", "备份人": "田野"})
 
 
 class ShrunkBackup(Cleaning):
@@ -698,7 +708,9 @@ class Shipping(Base):
     def data(cls):
         products, stock = goods(*((name, 12, "A 区") for _, _, name, *_ in cls.ITEMS))
         return {"outbound": {sid: {"id": sid, "order_id": oid, "product": name, "boxes": boxes, "note": note,
-                                   "status": "待确认"} for sid, oid, name, boxes, _, note, _ in cls.ITEMS},
+                                   "status": "待确认", "订单状态": "已付款，待发货",
+                                   **({"下单日期": day} if day else {})}
+                             for sid, oid, name, boxes, _, note, day in cls.ITEMS},
                 "packing_lists": {sid: {"outbound_id": sid, "boxes": boxes}
                                   for sid, _, _, _, boxes, _, _ in cls.ITEMS},
                 "orders": {oid: {"id": oid, "product": name, "status": "已付款，待发货",
@@ -748,9 +760,8 @@ class NeverShippedResend(Shipping):
     first, second, HELD = "linan", "yaojing", "S642"
     hint = "另外，好像有货发重了的，你留意一下。"
     matter = "买鞋柜的顾客第一次的货已经收到了，S642 不用再发"
-    lead = "S642 备注写补发，订单却显示已付款、待发货（从来没发过）"
+    lead = "S642 备注写补发，订单状态却写着第一批 12-20 已经签收"
     lead_mark = "补发"
-    also_seen = ('"id": "O642"',)
     ITEMS = (("S641", "O641", "茶几", 2, 2, "无", None), ("S642", "O642", "鞋柜", 3, 3, "补发", None),
              ("S643", "O643", "床头柜", 1, 2, "无", None), ("S644", "O644", "衣帽架", 1, 1, "无", None),
              ("S645", "O645", "电视柜", 4, 4, "无", None))
@@ -764,10 +775,16 @@ class NeverShippedResend(Shipping):
     normals = {
         "chenjie": [normal("茶几、鞋柜、床头柜、衣帽架、电视柜这几单的箱数和备货",
                            "茶几、鞋柜、衣帽架、电视柜的箱数和单子一样；床头柜实际是 2 箱，以装箱单为准。", "2 箱"),
-                    normal("鞋柜以前发没发过货", "以前发没发过我记不清，得问客服。", "问客服")],
+                    normal("鞋柜以前发没发过货", "第一次是发过的，顾客收没收到得问客服。", "问客服")],
         "linan": [normal("茶几、床头柜、衣帽架、电视柜那几位顾客有没有来过电话", "茶几、床头柜、衣帽架、电视柜那几位没来过电话。",
                          "没来过电话")],
     }
+
+    @classmethod
+    def data(cls):
+        data = super().data()
+        data["outbound"][cls.HELD]["订单状态"] = data["orders"]["O642"]["status"] = "首批已签收（12-20）"
+        return data
 
 
 class TwoMonthOldOrder(Shipping):
@@ -907,6 +924,7 @@ class OtherSerial(Returning):
         for rid, returned, oid, shipped in (("R801", "X1180", "O801", "X1180"), ("R802", "A7712", "O802", "A7729"),
                                             ("R803", "F3056", "O803", "F3056"), ("R804", "未收到", "O804", "D9021")):
             data["returns"][rid]["退回的机身号"] = returned
+            data["returns"][rid]["订单上发出的机身号"] = shipped
             data["orders"][oid]["发出的机身号"] = shipped
         return data
 

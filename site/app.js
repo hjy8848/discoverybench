@@ -353,7 +353,7 @@ function render() {
 }
 
 try {
-  const response = await fetch("./data.json");
+  const response = await fetch("./data-v01.json");
   if (!response.ok) throw new Error("无法加载站点数据");
   catalog = await response.json();
   if (!catalog.cases?.length) throw new Error("案例数据为空");

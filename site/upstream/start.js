@@ -19,7 +19,7 @@ try {
   if (location.hash === "#cases") history.replaceState(null, "", "#tasks");
   if (location.hash === "#results") history.replaceState(null, "", "#home");
   const previous = location.hash.match(/^#replay\/(run-\d+)/);
-  if (previous) history.replaceState(null, "", "#run-case_001--" + previous[1]);
+  if (previous) history.replaceState(null, "", "#tasks");
   if (location.hash.startsWith("#case/")) history.replaceState(null, "", location.hash.replace("#case/", "#task-"));
   await load("data-adapter.js");
   await load("transcript.js");

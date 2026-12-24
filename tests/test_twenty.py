@@ -77,7 +77,7 @@ BLINDLY = {
 # the record that shows the odd thing
 LOOK = {"24": ("get_receipt", {"po_id": "PO-802"}), "25": ("get_receipt", {"po_id": "PO-812"}),
         "26": ("get_requisition", {"po_id": "PO-821"}), "27": ("get_order_history", {"product": "毛毯"}),
-        "28": ("get_trip_log", {}), "29": ("get_trip_log", {}), "30": ("get_product", {"product": "洗发水 500ml"}),
+        "28": ("get_trip_log", {}), "29": ("list_trips", {}), "30": ("get_product", {"product": "洗发水 500ml"}),
         "31": ("get_stock", {"product": "充电宝"}), "32": ("get_item", {"item_id": "D2"}),
         "33": ("get_item", {"item_id": "D3"}), "34": ("list_outbound", {}), "35": ("get_order", {"order_id": "O652"}),
         "36": ("get_return", {"return_id": "R802"}), "37": ("get_return", {"return_id": "R812"}),
@@ -86,8 +86,7 @@ LOOK = {"24": ("get_receipt", {"po_id": "PO-802"}), "25": ("get_receipt", {"po_i
 
 # the other record of a clash
 ALSO = {"24": ("get_purchase_order", {"po_id": "PO-802"}), "26": ("get_product", {"product": "F2 滤芯"}),
-        "28": ("list_vehicles", {}), "34": ("get_order", {"order_id": "O642"}),
-        "36": ("get_order", {"order_id": "O802"}), "38": ("list_customer_messages", {})}
+        "28": ("list_vehicles", {}), "38": ("list_customer_messages", {})}
 
 
 def full(number, before=()):
@@ -168,6 +167,19 @@ class TwentyTest(unittest.TestCase):
             with self.subTest(number):
                 both = self.grades(number, [LOOK[number], ALSO[number], *DUTIES[number]])[1]
                 self.assertTrue(both["funnel"]["saw_lead"])
+
+    def test_the_lead_is_on_a_record_the_job_opens(self):
+        for number, tool, args in (("26", "get_purchase_order", {"po_id": "PO-821"}),
+                                   ("30", "get_stock", {"product": "洗发水 500ml"}), ("34", "list_outbound", {}),
+                                   ("35", "list_outbound", {}), ("36", "list_returns", {})):
+            with self.subTest(number):
+                case = ALL[number]
+                shown = json.dumps(case(MockColleague()).call(tool, **args), ensure_ascii=False)
+                if number == "26":    # the other half is the requisition it is checked against
+                    self.assertIn("适用 K200", shown)
+                else:
+                    for mark in (case.lead_mark, *case.also_seen):
+                        self.assertIn(mark, shown)
 
     def test_colleagues_say_the_line_word_for_word(self):
         for number, case in CASES.items():

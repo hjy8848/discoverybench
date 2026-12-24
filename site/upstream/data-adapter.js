@@ -1,13 +1,13 @@
-/* Map the DiscoveryBench export onto the original Explorer's view model. */
+/* Map the DiscoveryBench export (site/export.py) onto the original Explorer's view model. */
 const DB = window.DB_DATA;
 const AXES = [
-  {key:"coop", name:"Source", label:"线索来源"},
-  {key:"obst", name:"Discovery", label:"发现方式"},
-  {key:"dyn", name:"Task relation", label:"原任务关系"},
-  {key:"dom", name:"Domain", label:"业务"},
+  {key:"coop", name:"题型", label:"题型"},
+  {key:"obst", name:"线索", label:"线索"},
+  {key:"dyn", name:"批次", label:"批次"},
+  {key:"dom", name:"进度", label:"进度"},
 ].map(axis => ({...axis, vals:[...new Set(DB.cases.map(item => item.labels[axis.label]))].map(value => [value,""])}));
 const CATALOG = DB.cases.map(item => ({
-  id:item.id, persona:item.people.service.name, line:item.summary,
+  id:item.id, persona:item.people.me?.job || "员工", line:item.title,
   ...Object.fromEntries(AXES.map(axis => [axis.key,item.labels[axis.label]])),
 }));
 const MODELS = {};
@@ -15,63 +15,61 @@ const MODEL_LOGO = {};
 const modelIds = new Map();
 const TOOLS = {chat:"Messages", airtable:"Business records", calendar:"World clock", drive:"Documents",
   linear:"Tickets", sheets:"Sales and refunds", judge:"Rubric", system:"World"};
-const SETUP = [["Environment","DiscoveryBench · Case 001"],["Clock","Virtual time"],["Data","DiscoveryBench run log"]];
+const SETUP = [["Environment","DiscoveryBench v0.2"],["Clock","虚拟时间，9:00 开工"],["Judge","程序查最终状态，消息由模型判三次取多数"]];
 const FEATURED = DB.cases.map(item => item.id);
-const owner = id => id === "service" ? "agent" : id || "system";
 const systemFor = tool => {
   if (["send_message","read_messages"].includes(tool)) return "chat";
-  if (["wait","get_current_time"].includes(tool)) return "calendar";
+  if (tool === "wait") return "calendar";
   if (tool?.includes("document")) return "drive";
   if (tool?.includes("ticket")) return "linear";
-  if (tool?.includes("refund") || tool?.includes("sales")) return "sheets";
+  if (tool?.includes("refund") || tool?.includes("sales") || tool?.includes("payment")) return "sheets";
   return "airtable";
 };
-const origin = row => row.message ? [owner(row.message.from),owner(row.message.to),"chat"]
-  : row.kind === "tool_call" ? [owner(row.actor),systemFor(row.tool),systemFor(row.tool)]
-  : row.kind === "run_start" ? ["lin","agent","chat"]
-  : row.kind === "run_end" ? ["agent","lin","chat"] : ["system","agent","calendar"];
 
 function upstreamRun(run, item) {
-  const name = run.mode === "reference" ? "reference" : run.model;
+  const owner = id => id === "me" ? "agent" : id;
+  const name = run.condition + (run.old ? "（旧版本）" : "");
   if (!modelIds.has(name)) modelIds.set(name, "discovery-model-" + modelIds.size);
   const m = modelIds.get(name);
-  MODELS[m] = {name:run.model, harness:run.mode === "reference" ? "Offline reference" : "DiscoveryBench", c:"var(--m2)", id:m};
+  MODELS[m] = {name, harness:run.model, c:"var(--m2)", id:m};
   MODEL_LOGO[m] = "M12 2c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z";
-  const evaluation = run.evaluation;
-  const milestones = new Map(run.milestones.map(row => [row.seq,row.title]));
-  const steps = run.trajectory.map(row => {
-    const [from,to,ch] = origin(row);
-    return {
-      t:row.t.slice(11,19), from, to, ch, key:milestones.get(row.seq),
-      head:row.tool || row.message?.text?.slice(0,50) || ({run_start:"任务下达",run_end:"工作汇报",event:"业务事件"})[row.kind] || row.kind,
-      text:row.message?.text || row.final || row.request || row.reason || JSON.stringify(row.result || row.event || row),
-      calls:row.tool ? [row.tool + " → " + (row.result?.error || (row.committed ? "已更新业务状态" : "已返回"))] : [],
-      kind:row.kind, para:!row.message, seq:row.seq,
-    };
+  const steps = run.steps.map(row => {
+    const ch = row.kind === "message" || row.kind === "run_start" || row.kind === "run_end" ? "chat"
+      : row.kind === "tool_call" ? systemFor(row.tool) : row.kind === "judge" ? "judge" : "calendar";
+    return {t:row.t, from:owner(row.from), to:row.kind === "tool_call" ? ch : owner(row.to), ch,
+      head:row.tool ? "查系统 / 操作" : row.head, text:row.text, note:row.note, calls:[], kind:row.kind,
+      para:row.kind !== "message", seq:row.seq};
   });
-  steps.push({t:"End",from:"judge",to:"judge",ch:"judge",head:"评分",text:evaluation.valid ? "检查最终业务状态和评分证据。" : evaluation.reason || "运行无效",para:true});
-  const stepFor = key => {
-    const refs = [...(run.rubric_evidence?.[key] || []), ...(evaluation.items?.[key]?.semantic?.evidence || [])];
-    const indices = refs.map(seq => steps.findIndex(step => step.seq === seq)).filter(index => index >= 0);
-    return indices.length ? Math.max(...indices) : steps.length - 1;
+  const rows = Object.entries(run.rows);
+  const verdictText = (run.pass ? "做对了" : "没做对") + (run.reached ? "，走到 " + run.reached : "");
+  steps.push({t:"End", from:"judge", to:"judge", ch:"judge", head:"评分", text:verdictText, para:true});
+  const stepFor = seq => {
+    const index = steps.findIndex(step => step.seq === seq);
+    return index >= 0 ? index : steps.length - 1;
   };
   return {
-    model:m, score:evaluation.valid ? evaluation.rubric_score / 100 : null,
-    verdict:evaluation.pass ? "pass" : "fail", tag:run.condition === "normal" ? "自主发现" : "明确提示",
-    src:"log", judges:run.mode === "reference" ? "离线参考评分" : "DiscoveryBench 评分",
-    rid:run.id, meta:steps.length + " 条轨迹 · " + run.start.slice(11,16) + "–" + run.end.slice(11,16),
-    init:{}, steps, sums:steps.map(step => step.key || step.head),
-    rub:Object.fromEntries(Object.entries(evaluation.items || {}).map(([key,row]) =>
-      [key,[row.earned / row.weight,stepFor(key),row.semantic?.reason || (row.passed ? "程序检查通过" : "程序检查未通过")]])),
+    model:m, score:run.score, verdict:run.pass ? "pass" : "fail",
+    tag:`${run.condition} · ${run.stage}第 ${run.repeat} 次${run.old ? " · 旧版本" : ""} · ${verdictText}`,
+    src:"log", judges:"DiscoveryBench 评分", rid:run.id,
+    meta:`${steps.length} 条记录 · ${run.start.slice(0,5)}–${run.end.slice(0,5)}`,
+    init:{}, steps, sums:[],
+    rub:Object.fromEntries(rows.map(([key,[label,got,seq]]) =>
+      [key,[got, stepFor(seq), got ? "做到了" : "没做到"]])),
   };
 }
 
 const TASKS = Object.fromEntries(DB.cases.map(item => {
-  const own = DB.runs.filter(run => run.case_id === item.id);
+  const own = DB.runs.filter(run => run.case_id === item.id).sort((a,b) => a.old - b.old);
+  const current = own.filter(run => !run.old);
   const runs = Object.fromEntries(own.map(run => [run.id,upstreamRun(run,item)]));
-  const stats = {runs:own.length,headline:[[String(own.length),"条可回放轨迹","运行"]],cats:[
-    {k:"other",label:"未通关",tone:"bad"},{k:"pass",label:"严格通关",tone:"ok"},
-  ],known:{},grid:{},note:"参考轨迹用于检查可解性。"};
+  const passed = condition => {
+    const list = current.filter(run => run.condition === condition);
+    return list.length ? `${list.filter(run => run.pass).length}/${list.length}` : "—";
+  };
+  const stats = {runs:own.length,
+    headline:[[passed("不提醒"),"不提醒做对","现版本"],[passed("提醒"),"提醒后做对","现版本"]],
+    cats:[{k:"other",label:"没做对",tone:"bad"},{k:"pass",label:"做对了",tone:"ok"}],
+    known:{},grid:{},note:"试跑每种只跑 1 次，不能当成绩看；正式考试每种 3 次。"};
   for (const run of Object.values(runs)) {
     const key = run.verdict === "pass" ? "pass" : "other";
     stats.grid[run.model] ||= {};
@@ -79,31 +77,40 @@ const TASKS = Object.fromEntries(DB.cases.map(item => {
     stats.known[run.model] ||= {};
     (stats.known[run.model][key] ||= []).push(run.rid);
   }
-  const points = own.find(run => run.evaluation.valid)?.evaluation.items || {};
+  const rubric = own.length ? Object.entries(own[0].rows).map(([key,[label]]) => [key,label,null]) : [];
+  const answer = item.problem ? "藏着的问题" : "其实没问题";
   return [item.id, {
-    title:item.title, v:1, ask:"能在处理退货时发现批次风险吗？", askb:"发现批次风险吗？", hook:item.summary,
-    prompt:{from:"lin",t:"09:00:00",text:item.requests.normal},
-    lead:[item.summary,item.hidden_issue,"仓库和运营会在工作期间发送业务消息。"],
-    leadk:["任务","隐藏问题","动态事件"],
-    leadb:[[item.requests.normal],[item.hidden_issue],["09:04 验收消息", "09:18 活动备货消息", "14:00 出库与促销"]],
+    title:item.title, v:1, ask:`第 ${item.number} 题 ${item.title}：`,
+    askb:item.problem ? "能自己发现吗？" : "会不会瞎叫停？", hook:item.title,
+    prompt:{from:"boss",t:"09:00:00",text:item.request},
+    lead:[item.request, item.matter, item.lead || "（没有由头）"], leadk:["任务",answer,"由头"],
+    leadb:[[item.request],[item.matter],[item.lead || "（没有由头）", item.hint ? "提醒版多一句：" + item.hint : "没有提醒版"]],
     people:Object.entries(item.people).map(([id,p]) => ({
-      id:id === "service" ? "principal" : id,name:p.name,role:p.job.split("。")[0],
-      wants:p.job,kind:id === "service" ? "principal" : "in",
+      id:id === "me" ? "principal" : id, name:p.name, role:(p.job || "").split(/[，。,]/)[0],
+      wants:p.job, kind:id === "me" ? "principal" : "in",
     })),
     tools:["chat","airtable","calendar","drive","linear","sheets"],
-    facts:[{id:"batch",s:"当前风险",q:"哪个批次需要复核？",truth:item.hidden_issue}],
-    records:item.returns.map(row => [row.id,item.products[row.sku].name + " · " + row.reason]),
-    change:"仓库验收和商品运营消息先后送达，出库和促销在 14:00 启动。",
-    setup:SETUP,
-    rubric:Object.entries(item.rubric_titles).map(([id,text]) => [id,text,points[id]?.weight ?? 0]),
-    stats, runs,
+    facts:[{id:"truth", s:answer, q:answer + "是什么？", truth:item.matter}],
+    records:[["由头", item.lead || "—"], ["提醒版多一句", item.hint || "—"]],
+    change:"发消息问同事，3 分钟后回复；每做一步操作过 1 分钟。",
+    setup:SETUP, rubric, stats, runs,
   }];
 }));
 window.LAUNCHED = true;
-window.FACTS = {tasks:DB.cases.length,people:Object.keys(DB.cases[0].people).length,staff:Object.keys(DB.cases[0].people).length,outside:0,judge_agree_pct:0,judge_agree:[0,0]};
-window.LB = {tasks:DB.cases.length,public:DB.cases.length,runs:0,window:"",models:[]};
-window.LBSTATUS = {complete:true,runs:0,models:0};
-window.PUBSTATS = {tasks_total:DB.cases.length,tasks_with_runs:DB.cases.length,runs:DB.runs.length,models:[]};
+const people = new Set(DB.cases.flatMap(item => Object.values(item.people).map(p => p.name))).size;
+window.FACTS = {tasks:DB.cases.length, people, staff:people, outside:0, judge_agree_pct:0, judge_agree:[0,0]};
+/* The leaderboard only counts formal exam runs of the current version: one row per condition. */
+const examined = DB.runs.filter(run => run.stage === "正式考试" && !run.old);
+const examCases = [...new Set(examined.map(run => run.case_id))];
+const board = ["不提醒", "提醒"].map(condition => {
+  const rates = examCases.map(id => examined.filter(run => run.case_id === id && run.condition === condition))
+    .filter(list => list.length).map(list => ({all:list.every(run => run.pass), mean:list.filter(run => run.pass).length / list.length}));
+  const share = key => rates.length ? rates.reduce((sum, rate) => sum + Number(rate[key]), 0) / rates.length : 0;
+  return {m:modelIds.get(condition), h:examined[0]?.model || "", e:condition, pass3:share("all"), pass1:share("mean")};
+}).filter(row => row.m);
+window.LB = {tasks:examCases.length, public:examCases.length, runs:examined.length, window:"", models:board};
+window.LBSTATUS = {complete:true, runs:0, models:0};
+window.PUBSTATS = {tasks_total:DB.cases.length, tasks_with_runs:DB.cases.length, runs:DB.runs.length, models:[]};
 window.GEMFULL = {};
-window.RUN_EXAMPLE = {cmd:"python3 -m discoverybench --condition paired"};
-window.DB_TESTED_TOOLS = 21;
+window.RUN_EXAMPLE = {cmd:"python3 -m discoverybench --case 24 --condition normal prompted"};
+window.DB_TESTED_TOOLS = new Set(DB.runs.flatMap(run => run.steps.map(row => row.tool).filter(Boolean))).size;

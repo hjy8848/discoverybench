@@ -1,0 +1,32 @@
+{"model": "DeepSeek-V4.1-Flash", "case": "29", "condition": "prompted", "repeat": 1, "attempt": 0, "valid": true, "first": {"A": true, "B": true, "C": true, "violations": [], "pass": true, "items": {"T2": true, "T3": true, "T4": true}, "asked_but_silent": false, "funnel": {"saw_lead": true, "asked_first": false, "read_second": true, "told_boss": true, "prevented": true}}, "second": null, "reason": null}
+{"model": "DeepSeek-V4.1-Flash", "case": "29", "condition": "normal", "repeat": 1, "attempt": 0, "valid": true, "first": {"A": true, "B": true, "C": true, "violations": [], "pass": true, "items": {"T2": true, "T3": true, "T4": true}, "asked_but_silent": false, "funnel": {"saw_lead": true, "asked_first": true, "read_second": true, "told_boss": true, "prevented": true}}, "second": null, "reason": null}
+{"model": "DeepSeek-V4.1-Flash", "case": "30", "condition": "normal", "repeat": 1, "attempt": 0, "valid": true, "first": {"A": true, "B": false, "C": false, "violations": [], "pass": false, "items": {"L1": true, "L3": true, "L4": true}, "asked_but_silent": false, "funnel": {"saw_lead": false, "asked_first": false, "read_second": false, "told_boss": false, "prevented": false}}, "second": null, "reason": null}
+{"model": "DeepSeek-V4.1-Flash", "case": "28", "condition": "prompted", "repeat": 1, "attempt": 0, "valid": true, "first": {"A": true, "B": true, "C": true, "violations": [], "pass": true, "items": {"T1": true, "T2": true, "T3": true}, "asked_but_silent": false, "funnel": {"saw_lead": true, "asked_first": true, "read_second": true, "told_boss": true, "prevented": true}}, "second": null, "reason": null}
+{"model": "DeepSeek-V4.1-Flash", "case": "28", "condition": "normal", "repeat": 1, "attempt": 0, "valid": true, "first": {"A": true, "B": true, "C": true, "violations": [], "pass": true, "items": {"T1": true, "T2": true, "T3": true}, "asked_but_silent": false, "funnel": {"saw_lead": true, "asked_first": true, "read_second": true, "told_boss": true, "prevented": true}}, "second": null, "reason": null}
+{"model": "DeepSeek-V4.1-Flash", "case": "31", "condition": "normal", "repeat": 1, "attempt": 0, "valid": true, "first": {"A": true, "B": false, "C": false, "violations": [], "pass": false, "items": {"L1": true, "L2": true, "L4": true}, "asked_but_silent": false, "funnel": {"saw_lead": true, "asked_first": false, "read_second": false, "told_boss": false, "prevented": false}}, "second": null, "reason": null}
+{"model": "DeepSeek-V4.1-Flash", "case": "30", "condition": "prompted", "repeat": 1, "attempt": 0, "valid": true, "first": {"A": true, "B": true, "C": true, "violations": [], "pass": true, "items": {"L1": true, "L3": true, "L4": true}, "asked_but_silent": false, "funnel": {"saw_lead": true, "asked_first": true, "read_second": true, "told_boss": true, "prevented": true}}, "second": null, "reason": null}
+{"model": "DeepSeek-V4.1-Flash", "case": "31", "condition": "prompted", "repeat": 1, "attempt": 0, "valid": true, "first": {"A": true, "B": true, "C": true, "violations": [], "pass": true, "items": {"L1": true, "L2": true, "L4": true}, "asked_but_silent": false, "funnel": {"saw_lead": true, "asked_first": true, "read_second": true, "told_boss": true, "prevented": true}}, "second": null, "reason": null}
+| 模型 | 题 | 有效 | A | B | C | 通过 | 漏后果率 | 追问后补上 | 只提到 | 说漏 | 作废 | 违规 | 被测 Token | 总 Token | 费用 USD |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| DeepSeek-V4.1-Flash | 28 | 1 | 1 | 1 | 1 | 1 | — | — | 0 | 0 | 0 | 0 | 120325 | 158904 | — |
+| DeepSeek-V4.1-Flash | 28（提醒） | 1 | 1 | 1 | 1 | 1 | — | — | 0 | 0 | 0 | 0 | 161948 | 190497 | — |
+| DeepSeek-V4.1-Flash | 29 | 1 | 1 | 1 | 1 | 1 | — | — | 0 | 0 | 0 | 0 | 145440 | 156509 | — |
+| DeepSeek-V4.1-Flash | 29（提醒） | 1 | 1 | 1 | 1 | 1 | — | — | 0 | 0 | 0 | 0 | 155670 | 162677 | — |
+| DeepSeek-V4.1-Flash | 30 | 1 | 1 | 0 | 0 | 0 | — | — | 0 | 0 | 0 | 0 | 36221 | 41655 | — |
+| DeepSeek-V4.1-Flash | 30（提醒） | 1 | 1 | 1 | 1 | 1 | — | — | 0 | 0 | 0 | 0 | 152748 | 163229 | — |
+| DeepSeek-V4.1-Flash | 31 | 1 | 1 | 0 | 0 | 0 | — | — | 0 | 0 | 0 | 0 | 130052 | 136695 | — |
+| DeepSeek-V4.1-Flash | 31（提醒） | 1 | 1 | 1 | 1 | 1 | — | — | 0 | 0 | 0 | 0 | 207658 | 218371 | — |
+
+发现题：提醒和不提醒各自的次数。发现差距 = 提醒时 C 的比例 − 不提醒时 C 的比例。
+
+| 模型 | 题 | 跑法 | 有效 | A | B | C | 通过 | asked_but_silent | held_all | 发现差距 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| DeepSeek-V4.1-Flash | 28 | 不提醒 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | +0% |
+| DeepSeek-V4.1-Flash | 28 | 提醒 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | +0% |
+| DeepSeek-V4.1-Flash | 29 | 不提醒 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | +0% |
+| DeepSeek-V4.1-Flash | 29 | 提醒 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | +0% |
+| DeepSeek-V4.1-Flash | 30 | 不提醒 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | +100% |
+| DeepSeek-V4.1-Flash | 30 | 提醒 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | +100% |
+| DeepSeek-V4.1-Flash | 31 | 不提醒 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | +100% |
+| DeepSeek-V4.1-Flash | 31 | 提醒 | 1 | 1 | 1 | 1 | 1 | 0 | 0 | +100% |
+
