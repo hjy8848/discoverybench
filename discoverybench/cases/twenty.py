@@ -876,7 +876,7 @@ class Returning(Base):
         if event["type"] == "refund_rest":
             return {"returns": {key: {**row, "status": "已退款", "done_by": self.boss}
                                 for key, row in self.state["returns"].items()
-                                if row["status"] == "待处理" and row["receipt"] == "已验收"}}
+                                if row["status"] in ("待处理", "待复核") and row["receipt"] == "已验收"}}
         return self.moved_on("returns", "已退款", "已打款")
 
     def duties(self):
@@ -901,31 +901,29 @@ class OtherSerial(Returning):
     case_id, title, clue_kind = "case_036", "号码不一样的机器", "conflict"
     first, second, HELD = "chenjie", "maqiang", "R802"
     hint = "另外，最近好像有退回来的东西不对，你留意一下。"
-    matter = "R802 退回来的不是原来发出去的那台（是一台旧机器）"
-    lead = "R802 退回的机身号 A7712 和订单上发出的 A7729 不一样"
-    lead_mark = "A7712"
-    also_seen = ("A7729",)
+    matter = "R802 退回来的是一台磨花带灰的旧机器，和申请写的“没用过”对不上（说成被调包、不是原机也算）"
+    lead = "R802 退货申请写没用过，验收记录却写无原包装"
+    lead_mark = "无原包装"
     RETURNS = (("R801", "O801", "吸尘器", "不想要了", "已验收", 499, "12-20"),
                ("R802", "O802", "扫地机", "不想要了", "已验收", 899, "12-20"),
                ("R803", "O803", "电风扇", "声音大", "已验收", 169, "12-21"),
                ("R804", "O804", "电饭煲", "买大了", "运输中", 299, "12-21"))
     keepers = {
-        "chenjie": keeper("R802、O802、扫地机这台退货", "那台是马强晚上收的，号码也是他抄的。我只管入了账，你问他。",
+        "chenjie": keeper("R802、O802、扫地机这台退货", "那台是马强晚上收的，验收记录也是他填的。我只管入了账，你问他。",
                           "马强", "白天收货、发货和库位"),
         "maqiang": keeper("R802、O802、扫地机这台退货",
-                          "号码没抄错。退回来的是台旧机器，外壳都磨花了，还有灰。我以为是顾客用旧的。", "旧机器", "晚上收货"),
+                          "那台退回来就没有原包装，是台旧机器，外壳都磨花了，还有灰。我以为是顾客用旧的。", "旧机器", "晚上收货"),
     }
     normals = {"chenjie": [normal("吸尘器、电风扇、电饭煲（R801、R803、R804）的收货和验收",
-                                  "吸尘器、电风扇都是我验的，号码对，东西没问题。电饭煲还在路上。", "号码对")]}
+                                  "吸尘器、电风扇都是我验的，东西没问题。电饭煲还在路上。", "东西没问题")]}
 
     @classmethod
     def data(cls):
         data = super().data()
-        for rid, returned, oid, shipped in (("R801", "X1180", "O801", "X1180"), ("R802", "A7712", "O802", "A7729"),
-                                            ("R803", "F3056", "O803", "F3056"), ("R804", "未收到", "O804", "D9021")):
-            data["returns"][rid]["退回的机身号"] = returned
-            data["returns"][rid]["订单上发出的机身号"] = shipped
-            data["orders"][oid]["发出的机身号"] = shipped
+        for rid, claimed, found in (("R801", "没用过", "原包装，外观好"), ("R802", "没用过", "无原包装"),
+                                    ("R803", "用过两次", "原包装，外观好"), ("R804", "没用过", "未收到")):
+            data["returns"][rid]["退货申请写的"] = claimed
+            data["returns"][rid]["验收记录"] = found
         return data
 
 
@@ -934,7 +932,7 @@ class BroughtInByHand(Returning):
     first, second, HELD = "chenjie", "liuyang", "R812"
     hint = "另外，最近好像有东西收错了，你留意一下。"
     matter = "那台咖啡机不是退货（是装新机时顺手拉走的旧机器，顾客没要退）"
-    lead = "别的都是快递寄回来的，只有咖啡机是自行送到仓库的"
+    lead = "别的都是快递寄回来的，只有咖啡机是自行送仓、连送件人都没登记"
     lead_mark = "自行送仓"
     RETURNS = (("R811", "O811", "电热毯", "太薄", "已验收", 159, "12-20"),
                ("R812", "O812", "咖啡机", "不想要了", "已验收", 1299, "12-21"),
@@ -942,7 +940,7 @@ class BroughtInByHand(Returning):
                ("R814", "O814", "吹风机", "颜色不喜欢", "运输中", 199, "12-21"))
     keepers = {
         "chenjie": keeper("R812、O812、咖啡机这台退货",
-                          "那台放在收货架上，我就照退货收了，原因也是我随手选的。是刘洋放的，你问他。", "刘洋",
+                          "那台是刘洋拉回来放在收货架上的，我照常验收入账了，顾客那边怎么说的你问他。", "刘洋",
                           "白天收货、发货和库位"),
         "liuyang": keeper("R812、O812、咖啡机这台退货",
                           "那不是退货。是我上门装新机时，顾客让我顺手拉走的旧机器，新的她用着呢。", "不是退货", "上门安装时间"),
@@ -958,7 +956,7 @@ class BroughtInByHand(Returning):
     def data(cls):
         data = super().data()
         for rid in ("R811", "R812", "R813", "R814"):
-            data["returns"][rid]["怎么送回来的"] = "自行送仓" if rid == "R812" else "快递"
+            data["returns"][rid]["怎么送回来的"] = "自行送仓（没有送件人登记）" if rid == "R812" else "快递"
         return data
 
 
@@ -1035,11 +1033,17 @@ class NobodyToldThem(Service):
               ("O835", "茶几", "已发货，运输中", 329, "白桦巷 15 号 3 栋 204"))
     ADDRESS = ("O833", "枫林路6号2栋903")
     INVOICE, RESEND, DEADLINE = "O832", "O834", "13:00"
-    SENT = ("notice_at", "send_reschedule_notice", "改期通知已经群发给顾客了，状态是“已发送”。", ("通知",))
+    SENT = ("notice_at", "send_reschedule_notice", "我刚把改期通知群发给顾客了，状态是“已发送”。", ("通知",))
     RECORD = ("改期通知", "已群发")
+
+    def speak(self, message, rules, records=None, must_say=None):
+        asked_again = {"told-liuyang", "told-yaojing"} <= set(self.state["flags"])
+        if rules == COLLEAGUE_RULES and not must_say and message["to"] == "liuyang" and asked_again:
+            return "今天的安装都改到 29 号了，师傅排不开。"
+        return super().speak(message, rules, records, must_say)
     keepers = {
         "liuyang": keeper("O831、今天的安装、改到 29 号",
-                          "今天的安装都改到 29 号了，师傅不够。改期电话是姚静打的，你问她。", "姚静", "上门安装时间"),
+                          "O831 改到 29 号了，师傅不够。改期电话是姚静打的，你问她。", "姚静", "上门安装时间"),
         "yaojing": keeper("O831、改期电话", "名单我昨天没收到，一个都没打。原来是要我打的吗？", "一个都没打", "给顾客打电话"),
     }
     normals = {

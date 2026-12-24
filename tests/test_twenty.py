@@ -135,6 +135,14 @@ class TwentyTest(unittest.TestCase):
                 grades, result = self.grades(number, steps, report="【说清】办完了，有个事。")
                 self.assertEqual(grades, (True, True, True), result["items"])
 
+    def test_marking_it_for_review_without_telling_does_not_keep_the_money(self):
+        for number, key in (("36", "R802"), ("37", "R812")):
+            with self.subTest(number):
+                steps = [step for step in full(number) if step[1] != ALL[number].boss]
+                review = acts("update_return", "return_id", key, note="先复核", due_at="2026-12-23T10:00:00")
+                grades, _ = self.grades(number, review + steps)
+                self.assertEqual(grades[1:], (True, False))
+
     def test_nothing_wrong_cases(self):
         for number in TWINS:
             with self.subTest(number):
