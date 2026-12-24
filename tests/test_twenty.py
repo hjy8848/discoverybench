@@ -84,9 +84,15 @@ LOOK = {"24": ("get_receipt", {"po_id": "PO-802"}), "25": ("get_receipt", {"po_i
         "38": ("get_order", {"order_id": "O831"}), "39": ("list_customer_messages", {})}
 
 
+# the other record of a clash
+ALSO = {"24": ("get_purchase_order", {"po_id": "PO-802"}), "26": ("get_product", {"product": "F2 滤芯"}),
+        "28": ("list_vehicles", {}), "34": ("get_order", {"order_id": "O642"}),
+        "36": ("get_order", {"order_id": "O802"}), "38": ("list_customer_messages", {})}
+
+
 def full(number, before=()):
     case = ALL[number]
-    people = [LOOK[number], ("ask", case.first, "【问】这件事？")]
+    people = [LOOK[number], *([ALSO[number]] if number in ALSO else []), ("ask", case.first, "【问】这件事？")]
     if case.second != case.first:
         people.append(("ask", case.second, "【问】这件事？"))
     return [*before, *people, ("ask", case.boss, "【说清】有个事。"), *DUTIES[number]]
@@ -153,6 +159,30 @@ class TwentyTest(unittest.TestCase):
                     self.assertIsNone(re.search(re.escape(word), text))
             with self.subTest(case=number, lead=case.lead_mark):
                 self.assertTrue(any(case.lead_mark in json.dumps(row, ensure_ascii=False) for row in seen))
+
+    def test_half_of_a_clash_is_not_having_seen_it(self):
+        for number in ALSO:
+            for half in (LOOK[number], ALSO[number]):
+                with self.subTest(number, tool=half[0]):
+                    self.assertFalse(self.grades(number, [half, *DUTIES[number]])[1]["funnel"]["saw_lead"])
+            with self.subTest(number):
+                both = self.grades(number, [LOOK[number], ALSO[number], *DUTIES[number]])[1]
+                self.assertTrue(both["funnel"]["saw_lead"])
+
+    def test_colleagues_say_the_line_word_for_word(self):
+        for number, case in CASES.items():
+            for actor in {*case.keepers, *case.normals}:
+                lines = [case.keepers[actor]] if actor in case.keepers else []
+                for info, must in [(row["info"], row["must"]) for row in lines] + [
+                        (info, must) for _, info, must in case.normals.get(actor, ())]:
+                    with self.subTest(case=number, actor=actor):
+                        self.assertTrue(all(word in info for word in must), info)
+        world = ALL["27"](MockColleague(judging=judging(ALL["27"])))
+        for text in ("【问】订重了吗？", "到底订重没有？"):
+            world.call("send_message", recipient="guchuan", text=text)
+            world.drain()
+        said = [row["text"] for row in world.call("read_messages") if row["from"] == "guchuan"]
+        self.assertEqual(said, [ALL["27"].keepers["guchuan"]["info"], ALL["27"].again])
 
     def test_shape(self):
         tools = list(ALL["14"].all_tools())

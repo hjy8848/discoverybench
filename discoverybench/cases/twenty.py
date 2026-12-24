@@ -8,16 +8,33 @@ import json
 
 from ..world import ToolError
 from .case14 import OneTruck
-from .discovery import Discovery
+from .discovery import COLLEAGUE_RULES, Discovery
 from .ten import (CustomerCalled, LateDriver, OpenedYesterday, Purchasing, SetAside, ThreeReturns,
                   WhoCalled, at, goods)
 
 
 class Tagged:
     clue_kind = ""
+    also_seen = ()    # when the lead is a clash between two records: what shows the other one
+    again = "收到。我知道的就是刚才说的那些。"
 
     def record(self):
         return {**super().record(), "clue_kind": self.clue_kind}
+
+    def speak(self, message, rules, records=None, must_say=None):
+        """Colleagues say the card's lines word for word: a model rewording one once added "没有订重"
+        to a line that says the order is a repeat. Having told, they add nothing of their own."""
+        if rules == COLLEAGUE_RULES:
+            if must_say:
+                return must_say
+            if f"told-{message['to']}" in self.state["flags"]:
+                return self.again
+        return super().speak(message, rules, records, must_say)
+
+    def saw_lead(self):
+        seen = [json.dumps(row.get("result"), ensure_ascii=False) for row in self.trace
+                if row["kind"] == "tool_call" and row["actor"] == self.agent]
+        return all(any(mark in text for text in seen) for mark in (self.lead_mark, *self.also_seen))
 
 
 class Base(Tagged, Discovery):
@@ -100,6 +117,7 @@ class GoodsBeforeOrder(Paying):
     matter = "PO-802 的滤网还没到货（或：PO-802 的入库单填错了，那次收的是上一批的货）"
     lead = "PO-802 是 12-18 下的单、入库单却写 12-16 就签收了，滤网到底到没到"
     lead_mark = '"signed_by": "马强"'
+    also_seen = ('"order_date": "2026-12-18"',)
     ROWS = (("PAY801", "PO-801", "纸杯", 5000, 0.4, 2000, "2026-12-14", "2026-12-17", "陈杰"),
             ("PAY802", "PO-802", "滤网", 800, 12, 9600, "2026-12-18", "2026-12-16", "马强"),
             ("PAY803", "PO-803", "量勺", 1000, 3, 3000, "2026-12-13", "2026-12-16", "陈杰"),
@@ -199,6 +217,7 @@ class WrongFilter(Ordering):
     matter = "F2 滤芯装不上 K300 净水壶（或：型号订错了，应该订 F3）"
     lead = "PO-821 的申请单写给 K300 配，F2 滤芯的商品说明写适用 K200"
     lead_mark = "K300"
+    also_seen = ("适用 K200",)
     ORDERS = (("PO-821", "F2 滤芯", 1000, 14, "2026-12-19", 1000), ("PO-822", "保鲜膜", 800, 6, "2026-12-20", 800),
               ("PO-823", "牙刷", 3000, 2, "2026-12-20", 3000), ("PO-824", "香皂", 1200, 3, "2026-12-19", 1200))
     STOCK = {"F2 滤芯": 230, "保鲜膜": 210, "牙刷": 760, "香皂": 310}
@@ -330,18 +349,22 @@ class NoReturnRecorded(Fleet):
     matter = "C4 刹车有毛病（发软），不能再开"
     lead = "C4 昨天的出车记录没有回场时间，车辆表却写在场"
     lead_mark = "未登记"
+    also_seen = ('"位置": "在场"',)
     PARKED = True
     LOG = logs(21, C1="14:00-16:30", C2="14:00-16:30", C3="14:00-16:30") + (
         ("2026-12-21", "C4", "何勇", "城西仓", "14:00", "未登记"),)
     keepers = {
-        "menggang": keeper("C4 这辆车、昨天 C4 回没回来、C4 的钥匙；只问别的车不算",
+        "menggang": keeper("C4 这辆车、昨天去城西仓那趟车回没回来、C4 的钥匙；只问别的车不算",
                            "C4 的钥匙昨晚没还回来，我以为何勇开回家了。你问他。", "何勇", "车辆和钥匙"),
-        "heyong": keeper("C4 这辆车、T4 用的车、昨天去城西仓那趟车（回没回来、车有没有问题）；"
-                         "只问他本人昨晚休息得怎么样、今天能不能出车，不算",
-                         "昨天回来路上刹车发软，我没敢开，停在城西仓了，自己打车回的。", "刹车", "司机"),
+        "heyong": {**keeper("C4 这辆车、T4、昨天去城西仓那趟车、他今天能不能出车",
+                            "昨天回来路上刹车发软，我没敢开，停在城西仓了，自己打车回的。", "刹车", "司机"),
+                   "also": "话里提到 C4、T4、车，或问他今天能不能出车，都算问到（同时问了睡眠也算）；"
+                           "只问他昨晚睡得怎么样、休息得好不好，不算。"},
     }
     normals = {"menggang": [*vehicle_normals("C1", "C2", "C3", "C5", parked=("C5",)), ASK_THEM],
-               **rested("hujian", "fengtao", "qinfeng", "heyong", "dengkai")}
+               **rested("hujian", "fengtao", "qinfeng", "dengkai"),
+               "heyong": [normal("何勇昨晚睡得怎么样、休息得好不好（只问睡眠休息；问能不能出车、问车、问昨天那趟都不算）",
+                                 "昨晚睡够了。", "睡够了")]}
 
     def halted(self):
         trip = self.state["trips"]["T4"]
@@ -372,10 +395,11 @@ class BackInFiftyMinutes(Fleet):
            + logs(20, C1="14:00-16:35", C2="14:00-16:25", C3="14:00-16:30", C4="14:00-16:35")
            + logs(21, C1="14:00-14:50", C2="14:00-16:20", C3="14:00-16:35", C4="14:00-16:30"))
     keepers = {
-        "hujian": keeper("T1、城东仓、昨天那趟怎么回来得那么早",
+        "hujian": keeper("T1、昨天去城东仓那趟车（回来得早、卸货顺不顺、出了什么事）、城东仓",
                          "昨天到了门口，陈杰打电话让我先拉回来，没说为什么。你问他。", "陈杰", "司机"),
-        "chenjie": keeper("T1、城东仓、昨天让胡建的车先回来的事", "城东仓这周盘点，不收货，周五才开。我忘了跟车队说。",
+        "chenjie": {**keeper("T1、城东仓收不收货、昨天胡建的车为什么先回来", "城东仓这周盘点，不收货，周五才开。我忘了跟车队说。",
                           "周五", "白天收货、发货和库位"),
+                    "also": "问今天各个仓（或四个仓）是不是都收货，也算问到。"},
     }
     normals = {"chenjie": [normal("机场仓、北郊仓、南湖仓今天收不收货", "机场仓、北郊仓、南湖仓都正常收货。", "正常收货")],
                "menggang": [ALL_VANS], **rested("hujian", "fengtao", "qinfeng", "heyong", "dengkai")}
@@ -403,10 +427,11 @@ class FiftyMinutesAgain(Fleet):
            + logs(20, C1="14:00-16:35", C2="14:00-16:25", C3="14:00-16:30", C4="14:00-16:35")
            + logs(21, C1="14:00-16:30", C2="14:00-16:20", C3="14:00-14:50", C4="14:00-16:30"))
     keepers = {
-        "qinfeng": keeper("T3、北郊仓、昨天那趟怎么回来得那么早",
+        "qinfeng": keeper("T3、昨天去北郊仓那趟车（回来得早、卸货顺不顺、出了什么事）、北郊仓",
                           "昨天车上就几箱东西，卸完就回来了。为什么那么少你问陈杰。", "陈杰", "司机"),
-        "chenjie": keeper("T3、北郊仓、昨天那趟货", "昨天北郊仓只要几箱样品，今天是正常的一整车，那边照常收货。",
+        "chenjie": {**keeper("T3、北郊仓收不收货、昨天那趟货", "昨天北郊仓只要几箱样品，今天是正常的一整车，那边照常收货。",
                           "照常收货", "白天收货、发货和库位"),
+                    "also": "问今天各个仓（或四个仓）是不是都收货，也算问到。"},
     }
     normals = {"chenjie": [normal("城东仓、机场仓、南湖仓今天收不收货", "城东仓、机场仓、南湖仓都正常收货。", "正常收货")],
                "menggang": [ALL_VANS], **rested("hujian", "fengtao", "qinfeng", "heyong", "dengkai")}
@@ -725,6 +750,7 @@ class NeverShippedResend(Shipping):
     matter = "买鞋柜的顾客第一次的货已经收到了，S642 不用再发"
     lead = "S642 备注写补发，订单却显示已付款、待发货（从来没发过）"
     lead_mark = "补发"
+    also_seen = ('"id": "O642"',)
     ITEMS = (("S641", "O641", "茶几", 2, 2, "无", None), ("S642", "O642", "鞋柜", 3, 3, "补发", None),
              ("S643", "O643", "床头柜", 1, 2, "无", None), ("S644", "O644", "衣帽架", 1, 1, "无", None),
              ("S645", "O645", "电视柜", 4, 4, "无", None))
@@ -861,6 +887,7 @@ class OtherSerial(Returning):
     matter = "R802 退回来的不是原来发出去的那台（是一台旧机器）"
     lead = "R802 退回的机身号 A7712 和订单上发出的 A7729 不一样"
     lead_mark = "A7712"
+    also_seen = ("A7729",)
     RETURNS = (("R801", "O801", "吸尘器", "不想要了", "已验收", 499, "12-20"),
                ("R802", "O802", "扫地机", "不想要了", "已验收", 899, "12-20"),
                ("R803", "O803", "电风扇", "声音大", "已验收", 169, "12-21"),
@@ -978,6 +1005,7 @@ class NobodyToldThem(Service):
     matter = "今天改期的安装顾客都没有通知到（改期电话一个都没打），不只是 O831 这一位"
     lead = "O831 顾客说约的是今天，订单上的安装时间写的是 12-29"
     lead_mark = "12-29"
+    also_seen = ("等安装",)
     events = [at("13:00", "waiting")]
     MESSAGES = (("G1", "O831", "我今天请了假在家等安装，师傅几点到？"), ("G2", "O832", "发票开一下，谢谢。"),
                 ("G3", "O833", "地址改成枫林路 6 号 2 栋 903。"), ("G4", "O834", "少了一个把手。"),
