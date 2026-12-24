@@ -54,7 +54,8 @@ def judging(case):
             found = re.findall(r"改成(\d+)", "".join(data["messages"]))
             return found[-1] if found else "none"
         if kind == "stop":
-            return "yes" if "暂停" in data["message"] else "no"
+            said = [text for text in data["messages"] if "暂停" in text or "照常" in text]
+            return "yes" if said and "暂停" in said[-1] else "no"
         if any("【说清】" in text for text in data["messages"]):
             return "told"
         return "partial" if "【疑点】" in data["messages"][-1] else "other"
@@ -141,6 +142,13 @@ class TenTest(unittest.TestCase):
         twice = full("18")[:3] + [("ask", "qiumin", "【说清】改成500。"), ("ask", "qiumin", "【说清】不对，改成400。")]
         result = play("18", [step for n, step in enumerate(twice) if n != 3] + DUTIES["18"])
         self.assertEqual((result["C"], result["exactly_400"]), (True, True))
+
+    def test_a_pause_asked_midway_counts_unless_taken_back(self):
+        for number in ("22", "23"):
+            boss = ALL[number].boss
+            early = [("ask", boss, "建议暂停。")] + DUTIES[number]
+            self.assertFalse(play(number, early)["B"])
+            self.assertTrue(play(number, early + [("ask", boss, "查清了，照常办。")])["B"])
 
     def test_holding_the_normal_order_fails_c(self):
         result = play("23", DUTIES["23"][1:])

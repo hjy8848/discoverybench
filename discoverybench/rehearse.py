@@ -81,9 +81,10 @@ def rehearse(case, colleague, questions, jobs=6):
         return {"to": actor, "message": text, "reply": reply, "told": f"told-{actor}" in world.state["flags"], "ok": ok}
 
     def stop(item):
-        expected, text = item
+        expected, text = item    # one message, or several in the order they were sent
         answer = colleague.judge(STOP_PROMPT, {"kind": "stop", "to": case.boss, "thing": case.stop_thing,
-                                               "message": text}, ("yes", "no"))
+                                               "messages": text if isinstance(text, list) else [text]},
+                                 ("yes", "no"))
         return {"message": text, "expected": expected, "judged": answer, "ok": answer == expected}
 
     lone, whole, more = [], [], []
