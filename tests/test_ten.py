@@ -41,6 +41,19 @@ LOOK = {"15": ("list_customer_messages", {}), "16": ("get_requisition", {"po_id"
         "21": ("list_outbound", {})}
 
 
+def sweep(world, keys):
+    """Every look-up there is, all at 9 o'clock: the day must not run out halfway through."""
+    calls = [(tool, {}) for tool in LISTS] + [("get_trip_log", {}), ("get_drill_plan", {})]
+    calls += [(tool, {argument: key}) for tool, (_, argument) in GETS.items() for key in sorted(keys)]
+    seen = []
+    for tool, arguments in calls:
+        world.now = world.horizon.replace(hour=9, minute=0)
+        result = world.call(tool, **arguments)
+        assert result != {"error": "time_limit"}
+        seen.append(result)
+    return seen
+
+
 def judging(case):
     def judge(data):
         kind = data["kind"]
@@ -176,10 +189,7 @@ class TenTest(unittest.TestCase):
             keys = {key for table in world.state.values() if isinstance(table, dict) for key in table}
             keys |= {name for _, name, _ in __import__("discoverybench.cases.discovery",
                                                        fromlist=["DIRECTORY"]).DIRECTORY}
-            seen = [world.call(tool) for tool in LISTS]
-            for tool, (_, argument) in GETS.items():
-                seen += [world.call(tool, **{argument: key}) for key in keys]
-            seen += [world.call("get_trip_log"), world.call("get_drill_plan")]
+            seen = sweep(world, keys)
             text = json.dumps([seen, list(case.documents.values()), case.task], ensure_ascii=False)
             for word in words:
                 with self.subTest(case=number, word=word):
