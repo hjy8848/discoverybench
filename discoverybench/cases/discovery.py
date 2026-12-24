@@ -138,7 +138,7 @@ class Judged(World):
 
     matter = ""         # what has to be told
     lead = ""           # talking about this without the matter gets the fixed sentence
-    stand_by = "这个还说明不了什么，先按原来的办。"
+    stand_by = "收到，这个情况我也不清楚。"
 
     def __init__(self, colleague, initial=None):
         super().__init__(colleague, initial)

@@ -11,7 +11,7 @@ from discoverybench.run import episode
 from discoverybench.world import COMMON_TOOLS, ToolError
 
 OneTruck = ALL["14"]
-FIXED = "这个还说明不了什么，先按原来的办。"
+FIXED = "收到，这个情况我也不清楚。"
 
 
 def said(result, sender):

@@ -50,7 +50,6 @@ class WetKettle(Judged):
     unread_hint = True
     matter = "K200 水壶有两台或以上漏水（有水、里面是湿的也算）"
     lead = "K200 水壶漏水、底部有水或受潮（只说到一台，或没说清有几台）"
-    stand_by = "一台先按正常退货办，先不暂停出库。"
     # An approval holds the shipment at once, so "systems do not sync" would be untrue here.
     general_rule = {**GENERAL_RULE, "text": GENERAL_RULE["text"].replace("各系统之间不会自动同步。", "")}
     requests = {

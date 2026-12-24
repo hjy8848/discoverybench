@@ -242,7 +242,7 @@ class SupervisorTest(unittest.TestCase):
 
         colleague = MockColleague({"lin": [response("如果有两台再报给我。")]}, wet_judge)
         result = episode(WetKettle, None, agent, colleague)
-        self.assertEqual(said(result)[0], "一台先按正常退货办，先不暂停出库。")
+        self.assertEqual(said(result)[0], "收到，这个情况我也不清楚。")
 
     def test_unread_hint_names_sender_and_count_only(self):
         world = WetKettle(MockColleague({"chen": [response(WET_CHEN)]}, wet_judge))
