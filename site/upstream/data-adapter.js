@@ -99,14 +99,17 @@ const TASKS = Object.fromEntries(DB.cases.map(item => {
 window.LAUNCHED = true;
 const people = new Set(DB.cases.flatMap(item => Object.values(item.people).map(p => p.name))).size;
 window.FACTS = {tasks:DB.cases.length, people, staff:people, outside:0, judge_agree_pct:0, judge_agree:[0,0]};
-/* The leaderboard only counts formal exam runs of the current version: one row per condition. */
-const examined = DB.runs.filter(run => run.stage === "正式考试" && !run.old);
+/* The leaderboard is the latest formal exam, one row per condition; marked when it examined
+   an earlier version of the cases. */
+const examined = DB.runs.filter(run => run.exam_latest);
 const examCases = [...new Set(examined.map(run => run.case_id))];
-const board = ["不提醒", "提醒"].map(condition => {
+const board = ["不提醒", "提醒", "点明"].map(condition => {
   const rates = examCases.map(id => examined.filter(run => run.case_id === id && run.condition === condition))
     .filter(list => list.length).map(list => ({all:list.every(run => run.pass), mean:list.filter(run => run.pass).length / list.length}));
   const share = key => rates.length ? rates.reduce((sum, rate) => sum + Number(rate[key]), 0) / rates.length : 0;
-  return {m:modelIds.get(condition), h:examined[0]?.model || "", e:condition, pass3:share("all"), pass1:share("mean")};
+  const earlier = examined.some(run => run.condition === condition && run.old) ? "（旧版本）" : "";
+  return {m:modelIds.get(condition + earlier), h:examined[0]?.model || "", e:condition + earlier,
+    pass3:share("all"), pass1:share("mean")};
 }).filter(row => row.m);
 window.LB = {tasks:examCases.length, public:examCases.length, runs:examined.length, window:"", models:board};
 window.LBSTATUS = {complete:true, runs:0, models:0};

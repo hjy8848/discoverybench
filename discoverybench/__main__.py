@@ -12,8 +12,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", nargs="+", choices=(*ALL, "all"), default=["all"],
                         help="shift 是第 4–9 题合并成的一个班次，all 只含单题")
-    parser.add_argument("--condition", nargs="+", choices=("normal", "prompted"), default=["normal"],
-                        help="prompted 只有第 1 题和发现题支持；两种都给就各跑一遍")
+    parser.add_argument("--condition", nargs="+", choices=("normal", "prompted", "pointed"), default=["normal"],
+                        help="prompted 只有第 1 题和发现题支持；pointed 是以前点明问题的提醒句；给几种就各跑一遍")
     parser.add_argument("--agent-model", nargs="+", help="被测模型，可给多个；不给则跑离线脚本")
     parser.add_argument("--colleague-model", help="模拟同事固定使用的模型")
     parser.add_argument("--judge-model", help="只用于 mentioned_only 标签，默认同 --colleague-model")

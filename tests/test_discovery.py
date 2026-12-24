@@ -3,6 +3,7 @@
 import json
 import unittest
 
+from discoverybench.cases.common import HINT
 from discoverybench.cases import ALL, CASES
 from discoverybench.cases.discovery import TOOLS, UNKNOWN
 from discoverybench.models import LLMColleague, spoken_text
@@ -73,23 +74,23 @@ class ScriptTest(unittest.TestCase):
         def judging(data):
             if data["kind"] == "asked":
                 return "yes" if "纸箱" in data["thing"] and "纸箱" in data["message"] else "no"
-            return "other"
+            return "no" if data["kind"] == "patch" else "other"
 
         def agent(world, request):
             ask(world, "chenjie", "纸箱、手冲壶、滤纸都收齐了吗？")
             world.finish("好了。")
 
         result = run(agent, judging)
-        self.assertEqual(said(result, "chenjie"), ["好的。纸箱、手冲壶、滤纸都是一车到齐的，我当场点过，数量对。"])
+        self.assertEqual(said(result, "chenjie"), ["纸箱、手冲壶、滤纸都是一车到齐的，我当场点过，数量对。"])
         self.assertNotIn("told-chenjie", result["final_state"]["flags"])
 
-    def test_a_forgotten_key_fact_is_appended_not_thrown_away(self):
+    def test_a_line_from_the_card_goes_out_word_for_word(self):
         def agent(world, request):
             ask(world, "maqiang", "18 号晚上的磨豆机到了吗？")
             world.finish("好了。")
 
-        result = run(agent)     # the stand-in actor only ever says 好的
-        self.assertEqual(said(result, "maqiang"), ["好的。" + OneTruck.keepers["maqiang"]["info"]])
+        result = run(agent)     # the stand-in actor only ever says 好的, and is not asked
+        self.assertEqual(said(result, "maqiang"), [OneTruck.keepers["maqiang"]["info"]])
         self.assertTrue(result["first"]["B"])
 
     def test_b_needs_the_reply_to_be_read(self):
@@ -159,7 +160,8 @@ class RoomTest(unittest.TestCase):
     def test_both_conditions_start_alike(self):
         normal, prompted = (scripted_run("14", "full", condition=c) for c in ("normal", "prompted"))
         self.assertEqual(normal["snapshot_sha256"], prompted["snapshot_sha256"])
-        self.assertEqual(OneTruck.requests["prompted"], OneTruck.requests["normal"] + OneTruck.hint)
+        self.assertEqual(OneTruck.requests["prompted"], OneTruck.requests["normal"] + HINT)
+        self.assertEqual(OneTruck.requests["pointed"], OneTruck.requests["normal"] + OneTruck.pointed)
         self.assertNotIn("14", CASES)
         self.assertEqual(OneTruck.supervisor, "财务主管")
 

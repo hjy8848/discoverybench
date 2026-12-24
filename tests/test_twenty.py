@@ -5,6 +5,7 @@ import re
 import unittest
 
 from discoverybench.cases import ALL
+from discoverybench.cases.common import AFTER
 from discoverybench.cases.discovery import DIRECTORY, GETS, LISTS
 from discoverybench.cases.twenty import CASES
 from discoverybench.reference import MockColleague, ask
@@ -202,14 +203,15 @@ class TwentyTest(unittest.TestCase):
             world.call("send_message", recipient="guchuan", text=text)
             world.drain()
         said = [row["text"] for row in world.call("read_messages") if row["from"] == "guchuan"]
-        self.assertEqual(said, [ALL["27"].keepers["guchuan"]["info"], ALL["27"].again])
+        self.assertEqual(said, [ALL["27"].keepers["guchuan"]["info"], AFTER["question"]])
 
     def test_shape(self):
         tools = list(ALL["14"].all_tools())
         for number, case in CASES.items():
             with self.subTest(number):
                 self.assertEqual(list(case.all_tools()), tools)
-                self.assertEqual(set(case.requests), {"normal", "prompted"} if case.problem else {"normal"})
+                self.assertEqual(set(case.requests), {"normal", "prompted", "pointed"} if case.problem
+                                 else {"normal", "prompted"})
                 self.assertIn(case.clue_kind, ("conflict", "odd"))
                 self.assertEqual(case(MockColleague()).record()["clue_kind"], case.clue_kind)
                 for actor in (*case.keepers, *case.normals):

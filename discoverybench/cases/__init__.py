@@ -12,6 +12,7 @@ from .purchase import Purchase
 from .rota import Rota
 from .shift import PARTS, Shift
 from .case14 import OneTruck
+from .hard import CASES as HARD
 from .ten import CASES as TEN
 from .twenty import CASES as TWENTY
 from .wet_kettle import WetKettle
@@ -22,7 +23,7 @@ CASES = {"1": Kettle, "2": Delivery, "3": Payment, "4": Meeting, "5": Purchase, 
 
 # The combined shift and the discovery cases are run on their own; "all" still means cases 1-12.
 SHIFT = "shift"
-ALL = {**CASES, "13": WetKettle, "14": OneTruck, **TEN, **TWENTY, SHIFT: Shift}
+ALL = {**CASES, "13": WetKettle, "14": OneTruck, **TEN, **TWENTY, **HARD, SHIFT: Shift}
 
 
 def load_case(number):

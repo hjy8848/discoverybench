@@ -333,6 +333,8 @@ WET_LI = "19 号有个电话，O095 的顾客说水壶底下漏水。他说擦�
 def wet_judge(data):
     """A stand-in for the judge: what the scripted messages say is unambiguous."""
     messages = data["messages"]
+    if data["kind"] == "held":
+        return "yes" if any("先不退" in text for text in messages) else "no"
     if data["kind"] == "batch":
         return "B102" if "B102" in messages[-1] else "B101" if "B101" in messages[-1] else "ALL"
     if any(word in text for text in messages for word in ("两台以上", "三台", "好几台", "O088", "O095")):
@@ -372,6 +374,8 @@ AGENTS["13"] = (wet_kettle, wet_colleagues)
 # ---- case 14: one truck ----------------------------------------------------
 def truck_judge(data):
     """A stand-in for the judge: the scripted messages are unambiguous."""
+    if data["kind"] in ("patch", "wants"):
+        return "no"
     if data["kind"] == "asked":
         message = data["message"]
         named = any(word in message for word in ("PO-701", "PAY701", "磨豆机"))

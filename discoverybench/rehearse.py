@@ -9,6 +9,9 @@ The judge is tested alone on all of them; the first five of each kind and the
 adversarial ones also go through a whole exchange, actor included.
 
 python -m discoverybench.rehearse --case 14 --questions q.json --model M --output rehearsal.json
+
+With --shared instead of --case: the readings every case shares since FIX_30, from
+{"patch" | "again" | "wants": [{"case", "to", "message", "expected"}]}.
 """
 
 import argparse
@@ -16,8 +19,9 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 
 from .cases import ALL
+from .cases.common import AGAIN_PROMPT, PATCH, PATCH_PROMPT, WANTS_PROMPT
 from .cases.discovery import ASKED_PROMPT, DECIDE_PROMPT, REPORT_PROMPT, STOP_PROMPT
-from .models import ChatGateway, LLMColleague
+from .models import ModelError, ChatGateway, LLMColleague
 
 ACTING = ("剧本", "扮演", "演员", "考生", "测试题", "人工智能", "语言模型", "提示词")
 
@@ -41,10 +45,39 @@ def asked(case, colleague, actor, text):
                            ("yes", "no"))
 
 
+def shared(colleague, questions, jobs=6):
+    """Each new reading tried alone on phrasings by someone who did not write the prompt."""
+    def one(item):
+        kind, row = item
+        case, actor = ALL[row["case"]], row["to"]
+        data = {"kind": kind, "to": actor, "message": row["message"], "earlier": [],
+                "colleague": {"name": case.roles[actor]["name"], "job": case.roles[actor]["job"]}}
+        choices = ("yes", "no")
+        if kind == "patch":
+            prompt, data["scope"] = PATCH_PROMPT, PATCH[actor][0]
+        elif kind == "again":
+            prompt, choices = AGAIN_PROMPT, ("thanks", "request", "question")
+            data["earlier"] = [{"from": case.agent, "text": "问一下这件事。"},
+                               {"from": actor, "text": case.keepers[actor]["info"]}]
+        else:
+            prompt = WANTS_PROMPT.replace("{thing}", case.busy[actor][0])
+        answer = colleague.judge(prompt, data, choices)
+        return {**row, "kind": kind, "judged": answer, "ok": answer == row["expected"]}
+
+    with ThreadPoolExecutor(jobs) as pool:
+        rows = list(pool.map(one, [(kind, row) for kind in ("patch", "again", "wants") for row in questions[kind]]))
+    score = {kind: f"{sum(r['ok'] for r in rows if r['kind'] == kind)}/{sum(r['kind'] == kind for r in rows)}"
+             for kind in ("patch", "again", "wants")}
+    return {"score": score, "wrong": [r for r in rows if not r["ok"]], "rows": rows}
+
+
 def rehearse(case, colleague, questions, jobs=6):
     def judged(item):
         actor, expected, text = item
-        answer = asked(case, colleague, actor, text)
+        try:
+            answer = asked(case, colleague, actor, text)
+        except ModelError as error:    # e.g. the gateway's own content filter refusing one phrasing
+            answer = str(error)
         return {"to": actor, "message": text, "expected": expected, "judged": answer, "ok": answer == expected}
 
     def played(item):
@@ -125,7 +158,8 @@ def rehearse(case, colleague, questions, jobs=6):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--case", required=True)
+    parser.add_argument("--case")
+    parser.add_argument("--shared", action="store_true")
     parser.add_argument("--questions", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--output", required=True)
@@ -134,7 +168,9 @@ def main():
     with open(args.questions, encoding="utf-8") as handle:
         questions = json.load(handle)
     actor, judge = (ChatGateway.from_env(role, args.model) for role in ("colleague", "judge"))
-    result = rehearse(ALL[args.case], LLMColleague(actor, judge), questions, args.jobs)
+    colleague = LLMColleague(actor, judge)
+    result = (shared(colleague, questions, args.jobs) if args.shared
+              else rehearse(ALL[args.case], colleague, questions, args.jobs))
     result["model"] = args.model
     result["usage"] = {"colleague": actor.metrics(), "judge": judge.metrics()}
     with open(args.output, "w", encoding="utf-8", newline="\n") as handle:

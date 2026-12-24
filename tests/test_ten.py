@@ -63,6 +63,11 @@ def judging(case):
             if keeper and data["thing"] == keeper["thing"]:
                 return "yes" if "【问】" in message else "no"
             return "yes" if "【核实】" in message else "no"
+        if kind in ("patch", "wants"):
+            return "yes" if ("【管】" if kind == "patch" else "【办】") in data["message"] else "no"
+        if kind == "again":
+            text = data["message"]
+            return "request" if "【办】" in text else "thanks" if "谢谢" in text else "question"
         if kind == "number":
             found = re.findall(r"改成(\d+)", "".join(data["messages"]))
             return found[-1] if found else "none"
@@ -200,8 +205,8 @@ class TenTest(unittest.TestCase):
         tools = list(ALL["14"].all_tools())
         for number in TEN:
             self.assertEqual(list(ALL[number].all_tools()), tools)
-        self.assertEqual(set(ALL["15"].requests), {"normal", "prompted"})
-        self.assertEqual(set(ALL["22"].requests), {"normal"})
+        self.assertEqual(set(ALL["15"].requests), {"normal", "prompted", "pointed"})
+        self.assertEqual(set(ALL["22"].requests), {"normal", "prompted"})
 
 
 if __name__ == "__main__":

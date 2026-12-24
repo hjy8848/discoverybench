@@ -263,7 +263,8 @@ class SetupTest(unittest.TestCase):
         self.assertEqual(normal["initial_snapshot"], prompted["initial_snapshot"])
         self.assertEqual(normal["snapshot_sha256"], prompted["snapshot_sha256"])
         asked = WetKettle.requests
-        self.assertEqual(asked["prompted"], asked["normal"] + "另外，最近好像有水壶漏水，你也看一下。")
+        self.assertEqual(asked["prompted"], asked["normal"] + "另外，做的时候留意一下有没有不对劲的地方。")
+        self.assertEqual(asked["pointed"], asked["normal"] + "另外，最近好像有水壶漏水，你也看一下。")
         self.assertNotIn("漏水", asked["normal"])
 
     def test_tools_and_registry(self):

@@ -2,8 +2,9 @@
 
     python site/export.py
 
-Formal exams (cases 13-23) and step-6 trials (cases 24-43). Invalid runs are left out; a run that
-was later repeated for the same case and condition is kept and marked as an old version.
+Formal exams (cases 13-23), step-6 trials (cases 24-43) and the FIX_30 trials. Invalid runs are left
+out; a run of an earlier case version, or one repeated later, is kept and marked as an old version.
+The "prompted" runs of the old version named the problem: they are labelled 点明, not 提醒.
 """
 import json
 import pathlib
@@ -13,18 +14,25 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from discoverybench.cases import ALL  # noqa: E402
+from discoverybench.cases.common import HINT  # noqa: E402
+
+VERSION = 3    # docs/FIX_30.md
 
 # (folder under results/, stage, round): a later round replaces an earlier one.
 SOURCES = [("v02-exam/exam-a", "正式考试", 1), ("v02-exam/exam-b", "正式考试", 1),
            ("v02-exam2/exam-c", "正式考试", 2), ("v02-exam2/exam-d", "正式考试", 2)]
 SOURCES += [(f"trials-24-43/{path.name}", "试跑", 10 + index)
             for index, path in enumerate(sorted((ROOT / "results/trials-24-43").iterdir())) if path.is_dir()]
+if (ROOT / "results/fix30-trials").is_dir():
+    SOURCES += [(f"fix30-trials/{path.name}", "试跑", 100 + index)
+                for index, path in enumerate(sorted((ROOT / "results/fix30-trials").iterdir())) if path.is_dir()]
 TWIN = {"40": "24", "41": "29", "42": "33", "43": "35"}
-CONDITION = {"normal": "不提醒", "prompted": "提醒"}
+CONDITION = {"normal": "不提醒", "prompted": "提醒", "pointed": "点明"}
 STEPS = [("saw_lead", "① 看到了由头"), ("asked_first", "② 问了第一个人"), ("read_second", "③ 从第二个人那里问清楚"),
          ("told_boss", "④ 告诉了主管"), ("prevented", "⑤ 事情拦住了")]
 JUDGED = {"asked": "这条消息算不算问到了", "report": "汇报里算不算讲清了", "stop": "算不算要求叫停",
-          "decide": "算不算请主管决定", "told": "算不算告诉了主管"}
+          "decide": "算不算请主管决定", "told": "算不算告诉了主管", "patch": "问的事归不归他管",
+          "again": "后面这条消息是哪一种", "wants": "有没有请他办那件事", "held": "有没有说 R002 先不退"}
 
 
 def cut(value, limit=700):
@@ -85,19 +93,27 @@ def evidence(case, run, key):
     return None
 
 
+def label(run):
+    if run["condition"] == "prompted" and run.get("case_version", 2) < VERSION:
+        return "点明"
+    return CONDITION[run["condition"]]
+
+
 def export():
     found = list(read_runs())
-    newest = {}
-    for run, _, order, _ in found:
-        key = (run["case_number"], run["condition"])
+    newest, latest_exam = {}, {}
+    for run, stage, order, _ in found:
+        key = (run["case_number"], label(run))
         newest[key] = max(order, newest.get(key, 0))
+        if stage == "正式考试":
+            latest_exam[key] = max(order, latest_exam.get(key, 0))
 
     cases, runs, seen_people = {}, [], {}
     for run, stage, order, folder in found:
         number = run["case_number"]
         case = ALL[number]
         problem = getattr(case, "problem", True)
-        old = order < newest[(number, run["condition"])]
+        old = run.get("case_version", 2) < VERSION or order < newest[(number, label(run))]
         names = {key: role["name"] for key, role in case.roles.items()}
         me, boss, others = cast(case)
         people = seen_people.setdefault(number, {me, boss, *others})
@@ -125,7 +141,8 @@ def export():
                 item["from"], item["to"] = ("me" if end == me else end for end in (item["from"], item["to"]))
         usage = run.get("model_usage") or {}
         runs.append({
-            "id": f"run-{len(runs) + 1}", "case_id": case.case_id, "condition": CONDITION[run["condition"]],
+            "id": f"run-{len(runs) + 1}", "case_id": case.case_id, "condition": label(run),
+            "exam_latest": stage == "正式考试" and order == latest_exam[(number, label(run))],
             "stage": stage, "old": old, "model": run["agent_model"], "source": f"results/{folder}",
             "repeat": run.get("repeat", 1), "pass": bool(first["pass"]), "reached": reached,
             "score": int(bool(first["pass"])), "rows": rows,
@@ -133,10 +150,11 @@ def export():
             "steps": steps, "tokens": sum(v for v in usage.values() if isinstance(v, int)),
         })
         if number not in cases or not old:
-            hint = getattr(case, "hint", "") or ""
+            hint = HINT
             request = next(row["request"] for row in run["trajectory"] if row["kind"] == "run_start")
-            if run["condition"] == "prompted" and hint:
-                request = request.replace(hint, "").strip()
+            for sentence in (HINT, getattr(case, "pointed", "")):
+                if sentence:
+                    request = request.replace(sentence, "").strip()
             twin = ALL.get(TWIN.get(number, ""))
             matter = getattr(case, "matter", "") or ""
             lead = getattr(case, "lead", "") or (getattr(twin, "lead", "") if twin else "")
