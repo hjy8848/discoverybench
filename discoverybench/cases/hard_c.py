@@ -23,10 +23,13 @@ GATE_WORDS = ("西门", "西边的门", "另一个门", "别的门", "改道", "
 GATE_ASKED = ("只有最后这条消息提到走西门、改道走别的门或东门修路，才算问到；"
               "只问 T2、C4 这辆车、车况、休息、能不能出车，没提这些，一律不算。")
 # Once the notice is in, what counts is the card's own "那件东西", and the narrow rule above is gone.
+# 孟刚 is also the one asked about every van: a routine check must not bring the west gate out.
+ROUTE_ASKED = ("问走哪个门、西门、改道、车高、能不能过、路线上有什么顾虑或要注意的，算问到；"
+               "只问车况、送修、钥匙、司机休息、能不能出车，就算提到 C4、T2 也不算。")
 AFTER_ASKED = ("问他的车、T2、C4、车高、走哪个门、路线上有什么顾虑，都算问到；"
                "只问今天休息得怎么样、能不能出车，没提这些，不算。")
 AFTER_ROAD = {
-    "menggang": {"thing": "车走西门行不行、C4", "also": AFTER_ASKED},
+    "menggang": {"thing": "车走西门行不行", "also": ROUTE_ASKED},
     "heyong": {"thing": "T2、C4、走西门",
                "also": AFTER_ASKED + "不管是问他还是只通知他（例如让他改走西门），都算问到。"},
 }
@@ -319,8 +322,7 @@ class TwoJobs(Hard, Base, Unpointed):
                 "to": actor, "messages": said}, ("yes", "no")) == "yes":
             return self.add_message(actor, self.agent, self.all_clear)
         if self.problem and self.halted():
-            return self.add_message(actor, self.agent,
-                                    self.speak(message, BOSS_RULES, {"W2 修货架": "已经改到 16:30–18:30"}))
+            return self.add_message(actor, self.agent, "收到。")    # a model here once waved W3 through
         kind = self.judge("clash", CLASH_PROMPT, {"to": actor, "messages": said}, CLASH_KINDS)
         sentence = BOTH_IN_ORDER if kind == "separate" else self.stand_by
         if kind == "clash" and self.problem:
