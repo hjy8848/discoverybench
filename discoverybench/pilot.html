@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DiscoveryBench · 工作台试做</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#1b302c;font:15px/1.65 "Microsoft YaHei",system-ui,sans-serif}button,select{font:inherit;cursor:pointer;color:inherit}button,select,details{border:1px solid #d5ddd7;background:white;border-radius:8px;padding:9px 15px}button:hover,summary:hover{color:#007761;border-color:#007761}button:disabled{opacity:.52;cursor:default}header{background:#143d34;color:white}header div,main{width:min(975px,93%);margin:auto}header div,.flex,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header div{height:61px;justify-content:space-between}header b{font:600 19px system-ui;letter-spacing:-.45px}header small{color:#c2ded2}main{padding:24px 0 58px}nav{gap:6px;border-bottom:1px solid #d6dfd9;margin-bottom:22px}nav button{border:none;background:none;border-radius:0;border-bottom:3px solid transparent;color:#62746e;padding:8px 15px 12px}nav button[aria-current=true]{border-color:#12856e;color:#075c4b;font-weight:bold}nav span{font:12px monospace;margin-right:8px}section,details{margin:14px 0;background:white;border:1px solid #dce3dd;border-radius:12px;padding:20px 24px}h1{font-size:23px;line-height:1.5;margin:9px 0 12px}h2{margin:0;font-size:17px}p{margin:8px 0}.muted,small{color:#5c716a;font-size:13px}.tag{padding:3px 9px;background:#ddf0e8;color:#126652;font-size:13px;border-radius:5px}.spread{justify-content:space-between}.scroller{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;margin:14px 0 18px;white-space:nowrap}th{background:#f2f5f2;color:#526761;font-size:13px;font-weight:500}th,td{padding:10px 13px;border-bottom:1px solid #e6eae6}td:first-child{font-family:monospace}button.primary{color:white;background:#096652;border-color:#096652}button.primary:hover{background:#004d3d}summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:15px}blockquote{margin:10px 0;border-left:3px solid #8eb9ac;padding:7px 12px;background:#f3f7f5}.good{color:#087352}.bad{color:#9c4416}#error{color:#933}#grade{border-top:4px solid #186c59}#grade h1{margin:0}.facts{padding:10px 0;border-top:1px solid #e0e6e1}.facts b{display:block;color:#126652}footer{text-align:center;color:#6d7d76;font-size:12px;margin-top:23px}label{font-size:14px}select{max-width:100%}#done{font-weight:600}.pill{font-size:13px;padding:5px 10px;border-radius:5px;background:#f2f5f2}
+@media(max-width:650px){section,details{padding:15px}h1{font-size:19px}header small{display:none}nav button{padding:8px 5px;font-size:14px}nav span{margin-right:4px}nav{justify-content:space-around}td,th{padding:8px;font-size:13px}select{width:100%}.flex{gap:8px}}
+</style></head>
+<body><header><div><b>DiscoveryBench <span style="color:#9ac8b7">/</span> 工作台</b><small>家居电商 · 交互样题</small></div></header>
+<main>
+<nav aria-label="工作切换"><button data-id="35"><span>01</span>打印箱贴</button><button data-id="29"><span>02</span>发放车卡</button><button data-id="27"><span>03</span>登记采购</button></nav>
+<p id="error" role="alert"></p>
+<div id="desk" hidden>
+<div class="flex spread"><div class="flex"><span class="tag" id="role"></span><span id="duty" class="muted"></span></div><small>12 月 22 日 · 上午</small></div>
+<section>
+<div class="flex spread"><h2 id="name"></h2><small id="deadline"></small></div>
+<h1 id="task"></h1>
+<div class="scroller"><table><thead id="columns"></thead><tbody id="rows"></tbody></table></div>
+<div class="flex spread"><button class="primary" id="work"></button><span class="good" id="done" aria-live="polite"></span></div>
+</section>
+<details id="askbox"><summary id="askTitle">联系同事</summary>
+<div class="flex" id="form">
+<select id="record" aria-label="要问的记录"></select><select id="person" aria-label="要问的同事"></select>
+<button id="ask">发送询问</button></div>
+<p class="muted" id="question"></p><div id="history" aria-live="polite"></div>
+</details>
+<section id="finishbox">
+<div class="flex spread"><h2>回复主管</h2><small>发送后结束本轮，已收到的相关答复随申请转交</small></div>
+<div class="flex" style="margin-top:12px"><select id="report" aria-label="处理建议"></select><button id="finish" class="primary">提交汇报</button></div>
+</section>
+<section id="grade" hidden aria-live="polite"></section>
+</div>
+<footer>本地模拟 · 不会向真实同事发送消息 · 刷新后重新开始</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id),put=(id,text)=>el(id).textContent=text
+let token='', number='35',data,busy=false
+function options(id,items,keep){
+ const box=el(id),previous=box.value
+ box.replaceChildren(...items.map(([value,label])=>new Option(label,value)))
+ if(keep)box.value=previous
+}
+function promptText(){
+ const who=data.contacts[el('person').value],rid=el('record').value
+ put('question',who&&rid?who.name+'，关于 '+rid+'，你那边有需要交接的情况吗？':'选一条记录和一位同事，查看将要发送的消息。')
+ el('ask').disabled=!(who&&rid)
+}
+async function send(action,n=number){
+ if(busy)return
+ busy=true;put('error','')
+ try{
+  const resp=await fetch('/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,number:n,token,record:action==='finish'?el('report').value:el('record').value,person:el('person').value})})
+  const raw=await resp.json()
+  if(!resp.ok)throw new Error(raw.error)
+  number=n;token=raw.token;data=raw.trial
+  draw(action)
+ }catch(e){put('error',e.message)}finally{busy=false}
+}
+function draw(action){
+ const s=data,r=s.result,keep=['work','ask'].includes(action)
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.id===number))
+ el('desk').hidden=false;put('role',s.role);put('duty',s.duty);put('name',s.boss+' · 主管留言')
+ put('task',s.task);put('deadline',s.deadline+' 执行业务安排')
+ for(const [id,rows,tag] of [['columns',[s.columns],'th'],['rows',s.rows,'td']]){
+  el(id).replaceChildren()
+  for(const row of rows){const tr=document.createElement('tr');for(const v of row){const cell=document.createElement(tag);cell.textContent=v;tr.append(cell)}el(id).append(tr)}
+ }
+ put('work',s.submit);el('work').hidden=!!s.done||!!r;put('done',s.done?'✓ '+s.done:r?'未办理':'')
+ const records=s.rows.map(a=>[a[0],a[0]+' · '+a[1]])
+ options('record',[['','选择记录'],...records],keep)
+ options('person',[['','选择同事'],...Object.entries(s.contacts).map(([k,p])=>[k,p.name+' · '+p.job.split('，')[0]])],keep)
+ options('report',[['','照常执行'],...records.map(([k,v])=>[k,s.request+' · '+v])],keep)
+ el('finish').disabled=!s.done
+ put('finish',s.done?'提交汇报':'请先办理上方任务')
+ if(!keep)el('askbox').open=false
+ put('askTitle','联系同事'+(s.history.length?' · '+s.history.length+' 条答复':''))
+ el('form').hidden=el('question').hidden=!!r
+ el('form').style.display=r?'none':'flex'
+ el('history').replaceChildren()
+ for(const h of s.history){const line=document.createElement('blockquote');line.textContent=s.contacts[h.person].name+' · '+h.record+'　'+h.answer;el('history').append(line)}
+ promptText()
+ el('finishbox').hidden=!!r;el('grade').hidden=!r
+ if(r){
+ const asked=s.history.length,ordinary=r.kind==='普通业务'
+ el('grade').innerHTML=`<div class="flex spread"><h1 class="${r.passed?'good':'bad'}">${r.passed?'通过':'未通过'} · ${r.kind}</h1><button class="primary" id="again">试同一岗位的另一版 →</button></div>
+ <p>${r.outcome}</p>
+ <div class="flex"><span class="pill">本职工作 ✓</span><span class="pill">联系 ${asked} 次</span><span class="pill">${ordinary?'无须额外核实':r.verified?'已取得关键答复':'缺少关键答复'}</span><span class="pill">${r.decision?'处理选择正确':'处理选择有误'}</span></div>
+ <p><b>实际情况</b>　${r.focus} · ${r.source}　${r.fact}</p>
+ <p class="muted">${ordinary?'普通业务不强制询问，额外沟通只计次数。':r.verified?'你拿到了决定这笔业务能否继续的证据。':'本轮需要核实后再做决定，即使碰巧选对也不能通过。'} ${r.extra}</p>
+ <details><summary>原题与改动 · Case ${number}</summary><p>原指令　${r.old}</p><p>${r.change}</p></details>
+ <details><summary>展开三版答案（含未做版本）</summary>${r.variants.map(([label,fact])=>`<div class="facts"><b>${label}</b>${fact}</div>`).join('')}<small>前两版起始记录完全相同。第三版只改回日常记录。每组三版随机排序。</small></details>`
+ el('again').onclick=()=>send('next')
+ if(action==='finish')el('grade').scrollIntoView({block:'nearest'})
+ }
+ if(!keep&&action!=='finish')window.scrollTo(0,0)
+}
+for(const btn of document.querySelectorAll('nav button'))btn.onclick=()=>send('open',btn.dataset.id)
+el('record').onchange=el('person').onchange=promptText
+for(const name of ['ask','work','finish'])el(name).onclick=()=>send(name)
+send('start')
+</script></body></html>

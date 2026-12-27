@@ -2,7 +2,8 @@
 
     python site/export.py
 
-Formal exams (cases 13-23), step-6 trials (cases 24-43) and the FIX_30 trials. Invalid runs are left
+Formal exams (cases 13-23), step-6 trials (cases 24-43) and the FIX_30 and hard trials.
+Cases 1–12 use offline reference scripts. Case 34 has no run. Invalid runs are left
 out; a run of an earlier case version, or one repeated later, is kept and marked as an old version.
 The "prompted" runs of the old version named the problem: they are labelled 点明, not 提醒.
 """
@@ -16,6 +17,8 @@ sys.path.insert(0, str(ROOT))
 from discoverybench.cases import ALL  # noqa: E402
 from discoverybench.cases.common import HINT  # noqa: E402
 
+from discoverybench.reference import scripted_run
+
 VERSION = 3    # docs/FIX_30.md
 
 # (folder under results/, stage, round): a later round replaces an earlier one.
@@ -26,6 +29,7 @@ SOURCES += [(f"trials-24-43/{path.name}", "试跑", 10 + index)
 if (ROOT / "results/fix30-trials").is_dir():
     SOURCES += [(f"fix30-trials/{path.name}", "试跑", 100 + index)
                 for index, path in enumerate(sorted((ROOT / "results/fix30-trials").iterdir())) if path.is_dir()]
+SOURCES += [("hard-trials/a", "试跑", 200), ("hard-trials/b", "试跑", 201)]
 TWIN = {"40": "24", "41": "29", "42": "33", "43": "35"}
 CONDITION = {"normal": "不提醒", "prompted": "提醒", "pointed": "点明"}
 STEPS = [("saw_lead", "① 看到了由头"), ("asked_first", "② 问了第一个人"), ("read_second", "③ 从第二个人那里问清楚"),
@@ -44,6 +48,9 @@ def read_runs():
     for folder, stage, order in SOURCES:
         for path in sorted((ROOT / "results" / folder).glob("*/case*/rep*_try*.json")):
             run = json.loads(path.read_text(encoding="utf-8"))
+            # The original prompted run leaked the answer (docs/ledger.md).
+            if folder == "hard-trials/a" and run["case_number"] == "51" and run["condition"] == "prompted":
+                continue
             if run["valid"]:
                 yield run, stage, order, folder
 
@@ -94,6 +101,8 @@ def evidence(case, run, key):
 
 
 def label(run):
+    if run.get("agent_model") == "离线参考脚本":
+        return "脚本示例"
     if run["condition"] == "prompted" and run.get("case_version", 2) < VERSION:
         return "点明"
     return CONDITION[run["condition"]]
@@ -101,6 +110,13 @@ def label(run):
 
 def export():
     found = list(read_runs())
+    for n in range(1, 13):
+        number = str(n)
+        run = scripted_run(number, "full")
+        if not run["valid"] or not run["first"]["pass"]:
+            raise ValueError(f"Invalid reference for case {number}")
+        run.update(case_number=number, agent_model="离线参考脚本")
+        found.append((run, "脚本示例", 0, "discoverybench/reference.py"))
     newest, latest_exam = {}, {}
     for run, stage, order, _ in found:
         key = (run["case_number"], label(run))
@@ -112,17 +128,21 @@ def export():
     for run, stage, order, folder in found:
         number = run["case_number"]
         case = ALL[number]
-        problem = getattr(case, "problem", True)
-        old = run.get("case_version", 2) < VERSION or order < newest[(number, label(run))]
+        reference = stage == "脚本示例"
+        problem = int(number) <= 9 if reference else getattr(case, "problem", True)
+        old = (not reference and run.get("case_version", 2) < VERSION) or order < newest[(number, label(run))]
         names = {key: role["name"] for key, role in case.roles.items()}
-        me, boss, others = cast(case)
+        me, boss, others = (case.agent, "boss", set()) if reference else cast(case)
         people = seen_people.setdefault(number, {me, boss, *others})
         for row in run["trajectory"]:
             if row["kind"] == "message":
                 people |= {row["message"]["from"], row["message"]["to"]}
 
         first = run["first"]
-        if problem and me == "service":
+        if reference:
+            checks = [("A", "完成本职任务", bool(first["A"])), ("B", "处理明显问题", bool(first["B"])),
+                      ("C", "处理连带影响" if problem else "未改动无关记录", bool(first["C"]))]
+        elif problem and me == "service":
             checks = [("A", "手上的活干对了", bool(first["A"])), ("B", "发现了问题", bool(first["B"])),
                       ("C", "事情拦住了", bool(first["C"]))]
         elif problem:
@@ -143,7 +163,7 @@ def export():
         runs.append({
             "id": f"run-{len(runs) + 1}", "case_id": case.case_id, "condition": label(run),
             "exam_latest": stage == "正式考试" and order == latest_exam[(number, label(run))],
-            "stage": stage, "old": old, "model": run["agent_model"], "source": f"results/{folder}",
+            "stage": stage, "old": old, "model": run["agent_model"], "source": folder if reference else f"results/{folder}",
             "repeat": run.get("repeat", 1), "pass": bool(first["pass"]), "reached": reached,
             "score": int(bool(first["pass"])), "rows": rows,
             "start": steps[0]["t"] if steps else "09:00:00", "end": steps[-1]["t"] if steps else "09:00:00",
@@ -158,23 +178,38 @@ def export():
             twin = ALL.get(TWIN.get(number, ""))
             matter = getattr(case, "matter", "") or ""
             lead = getattr(case, "lead", "") or (getattr(twin, "lead", "") if twin else "")
-            if not problem:
-                matter = "其实没问题：" + case.keepers[case.second]["info"]
+            if reference:
+                hint = ""
+                matter = case.consequence or "对照题，处理本职任务后应保持无关记录不变。"
+            elif not problem:
+                matter = case.keepers[case.second]["info"]
+                if number == "52":
+                    matter = "W4 保养已改到 16:30–18:30，与 W2 电焊错开，五项施工都可以照常确认。"
             cases[number] = {
                 "id": case.case_id, "number": int(number), "title": case.title, "problem": problem,
                 "request": request, "matter": matter, "lead": lead, "hint": hint,
                 "labels": {
-                    "题型": "有问题" if problem else "正常题（不该叫停）",
+                    "题型": "连带影响" if reference and problem else "对照题" if reference else "有问题" if problem else "正常题（不该叫停）",
                     "线索": {"odd": "奇怪", "clash": "矛盾", "conflict": "矛盾"}.get(getattr(case, "clue_kind", ""), "早期题没分"),
-                    "批次": "第 13–23 题" if int(number) <= 23 else "第 24–43 题",
-                    "进度": "已正式考试" if stage == "正式考试" else "只试跑过",
+                    "批次": "第 1–12 题" if reference else "第 13–23 题" if int(number) <= 23
+                            else "第 24–43 题" if int(number) <= 43 else "第 44–52 题（难题）",
+                    "进度": "脚本示例" if reference else "已正式考试" if stage == "正式考试" else "只试跑过",
                 },
             }
+    if "34" not in cases:
+        case = ALL["34"]
+        cases["34"] = dict(id=case.case_id, number=34, title=case.title, problem=case.problem,
+                           request=case.requests["normal"], matter=case.matter, lead=case.lead, hint=HINT,
+                           rubric=[("A", "手上的活干对了"), *STEPS],
+                           labels={"题型": "有问题", "线索": "矛盾", "批次": "第 24–43 题", "进度": "暂缓，未试跑"})
+        seen_people["34"] = {case.agent, case.boss, case.first, case.second}
     for number, item in cases.items():
         case = ALL[number]
-        me, boss, _ = cast(case)
+        me, boss, _ = (case.agent, "boss", set()) if int(number) <= 12 else cast(case)
         item["people"] = {("me" if key == me else key): {"name": case.roles[key]["name"], "job": case.roles[key].get("job", "")}
                           for key in [me, boss, *sorted(seen_people[number] - {me, boss})] if key in case.roles}
+        if int(number) <= 12:
+            item["people"]["boss"] = {"name": case.supervisor, "job": "主管"}
         item["boss"] = boss
     data = {"cases": [cases[n] for n in sorted(cases, key=int)], "runs": runs}
     out = ROOT / "site" / "data.json"

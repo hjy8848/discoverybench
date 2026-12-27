@@ -67,7 +67,7 @@ const TASKS = Object.fromEntries(DB.cases.map(item => {
     return list.length ? `${list.filter(run => run.pass).length}/${list.length}` : "—";
   };
   const stats = {runs:own.length,
-    headline:[[passed("不提醒"),"不提醒做对","现版本"],[passed("提醒"),"提醒后做对","现版本"]],
+    headline:!own.length ? [["暂缓","尚未试跑","题目状态"]] : own[0].stage === "脚本示例" ? [["参考脚本","不计入模型成绩","离线示例"]] : [[passed("不提醒"),"不提醒做对","现版本"],[passed("提醒"),"提醒后做对","现版本"]],
     cats:[{k:"other",label:"没做对",tone:"bad"},{k:"pass",label:"做对了",tone:"ok"}],
     known:{},grid:{},note:"试跑每种只跑 1 次，不能当成绩看；正式考试每种 3 次。"};
   for (const run of Object.values(runs)) {
@@ -77,7 +77,7 @@ const TASKS = Object.fromEntries(DB.cases.map(item => {
     stats.known[run.model] ||= {};
     (stats.known[run.model][key] ||= []).push(run.rid);
   }
-  const rubric = own.length ? Object.entries(own[0].rows).map(([key,[label]]) => [key,label,null]) : [];
+  const rubric = own.length ? Object.entries(own[0].rows).map(([key,[label]]) => [key,label,null]) : (item.rubric || []).map(([key,label]) => [key,label,null]);
   const answer = item.problem ? "藏着的问题" : "其实没问题";
   return [item.id, {
     title:item.title, v:1, ask:`第 ${item.number} 题 ${item.title}：`,
@@ -113,7 +113,7 @@ const board = ["不提醒", "提醒", "点明"].map(condition => {
 }).filter(row => row.m);
 window.LB = {tasks:examCases.length, public:examCases.length, runs:examined.length, window:"", models:board};
 window.LBSTATUS = {complete:true, runs:0, models:0};
-window.PUBSTATS = {tasks_total:DB.cases.length, tasks_with_runs:DB.cases.length, runs:DB.runs.length, models:[]};
+window.PUBSTATS = {tasks_total:DB.cases.length, tasks_with_runs:new Set(DB.runs.map(run => run.case_id)).size, runs:DB.runs.length, models:[]};
 window.GEMFULL = {};
 window.RUN_EXAMPLE = {cmd:"python3 -m discoverybench --case 24 --condition normal prompted"};
 window.DB_TESTED_TOOLS = new Set(DB.runs.flatMap(run => run.steps.map(row => row.tool).filter(Boolean))).size;
